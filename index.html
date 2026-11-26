@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Midnight Metro v74</title>
+<title>Midnight Metro v75</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -766,15 +766,15 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
 
   <div id="start">
     <div id="startCard">
-      <h1>Midnight <span>Metro</span></h1><div id="verTag">v74</div>
+      <h1>Midnight <span>Metro</span></h1><div id="verTag">v75</div>
       <div id="modeSw"><button type="button" data-mode="story" aria-pressed="false">Story mode</button><button type="button" data-mode="online" aria-pressed="true">Online</button></div>
       <div id="menuStats"></div>
       <div id="acct" class="local"><div id="acctTop"><img id="acctImg" alt="" hidden><div id="acctTxt"><div id="acctName">Guest</div><div id="acctStat">Saved in this browser.</div></div></div><div id="acctAct"></div></div>
       <input id="acctFile" type="file" accept=".json,application/json" hidden>
       <div id="tabs"><button type="button" data-tab="story" aria-pressed="false" hidden>Story</button><button type="button" data-tab="drive" aria-pressed="true">Drive</button><button type="button" data-tab="garage" aria-pressed="false">Garage<em id="garCount">0/8</em></button><button type="button" data-tab="mods" aria-pressed="false">Mod shop</button><button type="button" data-tab="jobs" aria-pressed="false">Jobs</button><button type="button" data-tab="police" aria-pressed="false">Police<em id="polRankTag">Rookie</em></button><button type="button" data-tab="board" aria-pressed="false">Board</button></div>
       <div id="storyPane" hidden>
-        <div class="stLogo">LAST EXIT</div>
-        <p class="stLog">Danny Vance drove getaway cars until the night his partner left him in a ditch. Four years later he is out, his sister’s diner is drowning in someone else’s debt, and the man who owns that debt wants a driver. Eight chapters and an epilogue, played on the same highways, with their own cash. Along the way, the people in Danny’s life ask for favors: nine side missions with their own scenes, medals and pay.</p>
+        <div class="stLogo">THE LAST SHIPMENT</div>
+        <p class="stLog">Four years ago Danny Vance’s partner drove off and left him for the police. Now he is out, and the city has a new problem: Hale Freight, a shipping company at the harbor that is really a car-theft ring. Hale wants Teo’s tow yard to hide his cars, and he is buying up the debts on Rosa’s diner. Fourteen chapters played at real places on the map, with their own cash. The first four are here; more are on the way.</p>
         <div id="stWallet"><span>Story cash</span><b id="stCash">$0</b><button id="stMove" type="button" disabled>Moves to Online at the end</button><em>Online wallet <b id="stOnline">$0</b></em></div>
         <div id="stList"></div>
         <div id="stFav"></div>
@@ -873,7 +873,7 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
   <div id="cutSub" hidden><b id="cutWho"></b><span id="cutTxt"></span></div>
   <div id="storyObj" hidden><b id="storyObjT"></b><span id="storyObjL"></span></div>
   <button id="favCall" type="button" hidden></button>
-  <div id="stCard" hidden><div id="stCardT">Mission passed</div><div id="stCardS"></div><div id="stCardR"></div><p id="stCardN"></p><div class="btns"><button id="stNext" class="primary" type="button">Next chapter</button><button id="stRetry" class="primary" type="button" hidden>Retry</button><button id="stRoam" type="button">Free roam</button></div></div>
+  <div id="stCard" hidden><div id="stCardT">Mission passed</div><div id="stCardS"></div><div id="stCardR"></div><p id="stCardN"></p><div class="btns"><button id="stNext" class="primary" type="button">Next chapter</button><button id="stRetry" class="primary" type="button" hidden>Retry</button><button id="stSkip" type="button" hidden>Skip this part</button><button id="stRoam" type="button">Free roam</button></div></div>
 
   <div id="fail" hidden>Three.js did not load, so the 3D view cannot start. Check your connection and reload.</div>
 </div>
@@ -25567,6 +25567,7 @@ function storesPlace() {
   });
   if (typeof safesPlace === 'function') safesPlace(feats);
   actStoresPlace(feats);
+  if (typeof placesPlace === 'function') placesPlace(feats);           // v75: the story places (world/story_places.js)
   // the lot widens the shoulder: per-sample extension of the right-hand wall on each directed road
   STORES.forEach(function (st) {
     var r = ROADS[st.rid], ds = ROAD.ds, reach = ST_W / 2 + ST_LOTX + ST_TAPER + 3;
@@ -25820,6 +25821,7 @@ function storeBuild(ch, st) {
     sQuad(Bs, st, [u - 0.06, -5.2, 0.014], [u + 0.06, -5.2, 0.014], [u + 0.06, -0.6, 0.014], [u - 0.06, -0.6, 0.014], [0.86, 0.86, 0.82]);
   }
   if (st.safe) return safeBuild(ch, st, M, B, Bs, Be, Bg, Bl);
+  if (st.place === 'tow' || st.place === 'freight') return placeBuild(ch, st, M, B, Bs, Be, Bg, Bl);
   /* ---- the building shell ---- */
   sBox(B, st, -W / 2 - 0.3, W / 2 + 0.3, -0.3, D + 0.3, -1.4, 0.04, conc);                         // slab and plinth
   sBox(B, st, ST_DOOR[0] - 0.6, ST_DOOR[1] + 0.6, -1.3, -0.3, -0.6, 0.02, conc);                    // the step in front of the door
@@ -25972,6 +25974,7 @@ function storeBuild(ch, st) {
     sBox(B, st, -1.2, 1.2, D - 0.3, D - 0.2, 0, 2.3, [0.45, 0.2, 0.12]); sPlane(ch, st, null, 0, D - 0.32, 2.55, 2.4, 0.4, -Math.PI / 2, storeSignMat(T0, 'band'));
   }
   /* ---- meshes ---- */
+  if (st.place === 'diner' && typeof placeDinerExtra === 'function') placeDinerExtra(ch, st, B, Be, Bg);
   addMesh(ch, B.build(), M.wall); addMesh(ch, Bs.build(), M.shiny); addMesh(ch, Be.build(), M.emis); addMesh(ch, Bl.build(), M.lot);
   var gg = Bg.build(); if (gg) { var gm = addMesh(ch, gg, M.glass); if (gm) gm.renderOrder = 3; }
   if (st.glows) { var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(st.glows, 3)); var pts = new T.Points(pg, MAT.glow); pts.frustumCulled = false; ch.group.add(pts); st.glows = null; }
@@ -26436,7 +26439,7 @@ function storeFrame(dt) {
   });
   // which store is alive
   var best = null, bd = 1e9;
-  STORES.forEach(function (st) { if (st.safe) return; var d = Math.hypot(st.cx - car.x, st.cz - car.z); if (d < bd) { bd = d; best = st; } });
+  STORES.forEach(function (st) { if (st.safe || st.place === 'tow' || st.place === 'freight') return; var d = Math.hypot(st.cx - car.x, st.cz - car.z); if (d < bd) { bd = d; best = st; } });
   if (SR.act && (SR.act !== best || bd > 260)) storeDeactivate(SR.act);
   if (!SR.act && best && bd < 190 && started) storeActivate(best);
   var st = SR.act;
@@ -27327,7 +27330,7 @@ function mapJobTargets(out) {
 function mapMarkers() {
   var out = [], i;
   for (i = 0; i < STORES.length; i++) {
-    var st = STORES[i];
+    var st = STORES[i]; if (st.place) continue;
     if (st.safe) out.push({ x: st.cx, z: st.cz, k: 'house', own: safeOwned(st), col: safeOwned(st) ? '#58e0a0' : '#8794a3', lab: st.T.name });
     else out.push({ x: st.cx, z: st.cz, k: 'sq', col: MAP_COL[st.type] || '#ccc', lab: MAP_NAME[st.type] || st.name });
   }
@@ -27536,7 +27539,7 @@ function initMap() {
   MAPS.cvM.addEventListener('contextmenu', function (e) { e.preventDefault(); mapOpen(); });
   var bm = document.createElement('div'); bm.id = 'bigMap'; bm.hidden = true;
   bm.innerHTML = '<canvas id="bmCv"></canvas><div id="bmBar"><h3>Map</h3><button type="button" id="bmMe">Me</button><button type="button" id="bmFit">Whole map</button><button type="button" id="bmClr">Clear waypoint</button><button type="button" id="bmX">Close · M</button>'
-    + '<div id="bmKey"><span><i style="background:#d8352b"></i>Gas</span><span><i style="background:#2f7bd8"></i>Quik</span><span><i style="background:#2fa860"></i>Market</span><span><i style="background:#9a55d8"></i>Pawn</span><span><i style="background:#e8752a"></i>Guns</span><span><i style="background:#58e0a0;border-radius:2px 2px 0 0"></i>Safehouse</span><span><i style="background:#ffb21e;border-radius:50%"></i>Job</span><span><i style="background:#58e0a0;border-radius:50%"></i>Friend</span></div></div><div id="bmHelp">Drag to pan · wheel to zoom · click to set a waypoint</div>';
+    + '<div id="bmKey"><span><i style="background:#d8352b"></i>Gas</span><span><i style="background:#2f7bd8"></i>Quik</span><span><i style="background:#ff8a8a"></i>Rosa\'s</span><span><i style="background:#f0c53a"></i>Teo\'s Tow</span><span><i style="background:#7aa0c8"></i>Hale Freight</span><span><i style="background:#2fa860"></i>Market</span><span><i style="background:#9a55d8"></i>Pawn</span><span><i style="background:#e8752a"></i>Guns</span><span><i style="background:#58e0a0;border-radius:2px 2px 0 0"></i>Safehouse</span><span><i style="background:#ffb21e;border-radius:50%"></i>Job</span><span><i style="background:#58e0a0;border-radius:50%"></i>Friend</span></div></div><div id="bmHelp">Drag to pan · wheel to zoom · click to set a waypoint</div>';
   $('app').appendChild(bm); MAPS.cvB = $('bmCv');
   $('bmX').addEventListener('click', function () { mapClose(); this.blur(); }); $('bmMe').addEventListener('click', function () { mapCenterMe(); this.blur(); }); $('bmFit').addEventListener('click', function () { mapFit(); this.blur(); });
   $('bmClr').addEventListener('click', function () { MAPS.wp = null; MAPS.route = null; this.blur(); });
@@ -27557,6 +27560,242 @@ function initMap() {
 ENGINE.system('actors', 'Interface/map', 2100, function (F) { mapFrame(F.dt); });
 ENGINE.boot('init', 'Interface/map', 2000, initMap);
 
+/* @module world/story_places.js | World | story places: Rosa's Diner, Teo's tow yard, Hale Freight; the route finder */
+/* =====================================================================
+   H6s. STORY PLACES. The story happens at real places on the map:
+     Rosa's Diner   the first diner on Route 5 (the other diners stay as they are); it gains Danny's room upstairs
+     Teo's Tow      a tow yard a few km further up Route 5: a workshop, a fenced yard of wrecks, the tow truck
+     Hale Freight   a container terminal on Route 1, just before the Harbor Bridge: a warehouse, stacked boxes, a crane
+   They sit on the same paved lots as the stores (storeMake builds the lot, the ground pad and the shoulder);
+   the tow yard and the terminal are closed shells like the safehouses.
+   The route finder (navRoute) gives the way from where you are to any spot on the highways: which exits to
+   take, in order. Story steps use it to send you to a place on another road.
+   ===================================================================== */
+var PLACE = { diner: null, tow: null, freight: null };
+var PLACE_NAME = { diner: "Rosa's Diner", tow: "Teo's Tow", freight: 'Hale Freight' };
+var PLACE_VB = ST_FRONT - (LANE0 + NLANE * LANE_W);   // the building front in scene coordinates (v across the shoulder)
+(function () {
+  var base = { loot: [0, 0], armed: 0, alarm: 0, rob: 0, shirt: 0x333333, trim: 0xffffff, hat: 'none', floor: [[0.7, 0.7, 0.7], [0.6, 0.6, 0.6]], inner: [0.8, 0.8, 0.8] };
+  function mk(o) { for (var k in base) if (o[k] === undefined) o[k] = base[k]; STYPE[o.id] = o; }
+  mk({ id: 'tow', name: "Teo's Tow & Salvage", sign: ["TEO'S TOW", 'TOWING · SALVAGE · PARTS'], col: 0x2f4a2c, acc: 0xf0c53a, wall: [0.66, 0.6, 0.5], band: [0.18, 0.29, 0.17], H: 6.2 });
+  mk({ id: 'freight', name: 'Hale Freight', sign: ['HALE FREIGHT', 'PORT TERMINAL · SHIPPING'], col: 0x16253c, acc: 0xe8a33a, wall: [0.62, 0.66, 0.72], band: [0.09, 0.15, 0.24], H: 9.0 });
+})();
+
+/* ---------- placement (inside storesPlace, after the stores and safehouses) ---------- */
+function placesPick(r, want, feats, minGap) {
+  var best = -1, bd = 1e9, t = {}, s;
+  for (s = 60; s < r.len - 60; s += 30) {
+    var dd = Math.abs(s - want); dd = Math.min(dd, r.len - dd); if (dd > 6000 || dd >= bd) continue;
+    if (!storeSpotOK(r, r.base + s, feats)) continue;
+    roadAt(r.base + s, t);
+    var ok = true, w;
+    for (w = 0; w < STORES.length && ok; w++) if (Math.hypot(STORES[w].x0 - t.x, STORES[w].z0 - t.z) < minGap) ok = false;
+    if (ok && typeof afIn === 'function') { var cx = t.x - t.nx * (ST_FRONT + ST_D / 2), cz = t.z - t.nz * (ST_FRONT + ST_D / 2); if (afIn(cx, cz, 120)) ok = false; }
+    if (ok) { bd = dd; best = s; }
+  }
+  return best;
+}
+function placesPlace(feats) {
+  PLACE.diner = PLACE.tow = PLACE.freight = null;
+  var R5 = NET.rings && NET.rings[0] ? NET.rings[0].r : null, i;
+  if (R5) for (i = 0; i < STORES.length; i++) if (STORES[i].type === 'diner' && STORES[i].rid === R5.id) { PLACE.diner = STORES[i]; break; }
+  if (!PLACE.diner) for (i = 0; i < STORES.length; i++) if (STORES[i].type === 'diner') { PLACE.diner = STORES[i]; break; }
+  if (PLACE.diner) { PLACE.diner.place = 'diner'; PLACE.diner.name = "Rosa's Diner"; }
+  // the tow yard: a few km up the same road from the diner
+  if (PLACE.diner) {
+    var dr = ROADS[PLACE.diner.rid], ds0 = PLACE.diner.s - dr.base, s1 = placesPick(dr, (ds0 + 3400) % dr.len, feats, 650);
+    if (s1 >= 0) { var tw = storeMake(dr, dr.base + s1, 'tow'); tw.place = 'tow'; tw.solids = [[-ST_W / 2, ST_W / 2, 0, ST_D, 0, tw.T.H]]; PLACE.tow = tw; }
+  }
+  // the terminal: on Route 1, just before the river (the Harbor Bridge)
+  var R1 = ROADS[0], q, riv = -1;
+  for (q = 0; q < R1.len; q += 50) if (zoneIdAt(R1.base + q) === 'river') { riv = q; break; }
+  if (riv >= 0) {
+    var s2 = placesPick(R1, Math.max(0, riv - 250), feats, 330); if (s2 < 0) s2 = placesPick(R1, Math.max(0, riv - 250), feats, 240);
+    if (s2 >= 0) { var fr = storeMake(R1, R1.base + s2, 'freight'); fr.place = 'freight'; fr.solids = [[-ST_W / 2, ST_W / 2, 0, ST_D, 0, fr.T.H]]; PLACE.freight = fr; }
+  }
+}
+function placeAt(key) { return PLACE[key] || null; }
+function placeHere(st) { return !!st && storeAt(car.x, car.z, 34) === st; }
+
+/* ---------- the route finder: exits to take from s to target t, along the highways ---------- */
+function navFwd(r, a, b) { var d = (b - a) % r.len; if (d < 0) d += r.len; return d; }   // forward distance on a ring
+function navRamps() {
+  if (navRamps.L) return navRamps.L;
+  var L = [];
+  ROADS.forEach(function (r) {
+    if (r.kind !== 'ramp') return;
+    var f = ROADS[r.fromRoad], t = ROADS[r.toRoad]; if (!f || !t || !f.ring || !t.ring) return;
+    L.push({ r: r, from: f, sIn: f.base + r.sFrom, to: t, sOut: t.base + r.sTo, len: r.len });
+  });
+  return (navRamps.L = L);
+}
+function navRoute(s, t) {                                   // { dist, legs: [ramp entries in order] } or null
+  var R = roadOfS(s), T = roadOfS(t), ramps = navRamps(), pre = 0, i;
+  if (R.kind === 'ramp') { var rr = null; for (i = 0; i < ramps.length; i++) if (ramps[i].r === R) rr = ramps[i]; if (!rr) return null; pre = rr.r.base + rr.len - s; s = rr.sOut; R = rr.to; }
+  if (!R.ring || !T.ring) return null;
+  // Dijkstra over the ramps: a node is a ramp; its cost is the distance driven by the time you reach its far end
+  var best = R === T ? { dist: pre + navFwd(R, s, t), legs: [] } : null;
+  var cost = [], prev = [], done = [];
+  for (i = 0; i < ramps.length; i++) { cost.push(ramps[i].from === R ? pre + navFwd(R, s, ramps[i].sIn) + ramps[i].len : 1e12); prev.push(-1); done.push(false); }
+  for (var it = 0; it < ramps.length; it++) {
+    var k = -1, kc = 1e12; for (i = 0; i < ramps.length; i++) if (!done[i] && cost[i] < kc) { kc = cost[i]; k = i; }
+    if (k < 0) break; done[k] = true;
+    var A = ramps[k];
+    if (A.to === T) { var c = kc + navFwd(T, A.sOut, t); if (!best || c < best.dist) { var legs = [], j = k; while (j >= 0) { legs.unshift(ramps[j]); j = prev[j]; } best = { dist: c, legs: legs }; } }
+    for (i = 0; i < ramps.length; i++) if (!done[i] && ramps[i].from === A.to) { var c2 = kc + navFwd(A.to, A.sOut, ramps[i].sIn) + ramps[i].len; if (c2 < cost[i]) { cost[i] = c2; prev[i] = k; } }
+  }
+  return best;
+}
+
+/* ---------- the buildings ---------- */
+function placeBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
+  var T0 = st.T, W = ST_W, D = ST_D, H = T0.H, u, v, k, rng = mulberry(7700 + st.id * 31);
+  var brand = stHex(T0.col), acc = stHex(T0.acc), wallC = T0.wall, dark = [0.13, 0.14, 0.16], steel = [0.55, 0.57, 0.6], conc = [0.62, 0.61, 0.58], slatA = [0.6, 0.62, 0.65], slatB = [0.5, 0.52, 0.56], posts = [], glows = [];
+  function glow(uu, vv, yy) { var g = stWorld(st, uu, vv, {}); glows.push(g.x, st.y + yy, g.z); }
+  function roller(u0, u1, h, cA, cB) {
+    sBox(B, st, u0 - 0.25, u0, -0.22, 0.05, 0, h + 0.3, dark); sBox(B, st, u1, u1 + 0.25, -0.22, 0.05, 0, h + 0.3, dark); sBox(B, st, u0 - 0.25, u1 + 0.25, -0.22, 0.05, h, h + 0.3, dark);
+    for (var yy = 0.05, i = 0; yy < h - 0.1; yy += 0.3, i++) sBox(B, st, u0, u1, -0.15, 0.05, yy, yy + 0.26, i & 1 ? (cA || slatA) : (cB || slatB));
+    sBox(Be, st, u0 + 0.2, u1 - 0.2, -0.17, -0.155, h - 0.22, h - 0.12, [0.9, 0.95, 0.9]);
+  }
+  function pdoor(uc, col) {
+    sBox(B, st, uc - 0.72, uc + 0.72, -0.16, 0.05, 0, 2.3, dark); sBox(B, st, uc - 0.6, uc + 0.6, -0.22, -0.12, 0.05, 2.2, col || brand);
+    sBox(B, st, uc + 0.34, uc + 0.46, -0.27, -0.22, 0.98, 1.06, steel); sBox(Be, st, uc - 0.2, uc + 0.2, -0.28, -0.24, 2.4, 2.52, [1, 0.95, 0.8]); glow(uc, -0.4, 2.45);
+    sBox(B, st, uc - 1.1, uc + 1.1, -1.3, -0.1, -0.6, 0.02, conc);
+  }
+  function win(u0, u1, y0, y1, lit) {
+    sBox(B, st, u0 - 0.1, u1 + 0.1, -0.1, 0.05, y0 - 0.1, y1 + 0.1, dark);
+    sQuad(lit ? Be : B, st, [u0, -0.12, y0], [u1, -0.12, y0], [u1, -0.12, y1], [u0, -0.12, y1], lit ? [0.62, 0.5, 0.3] : [0.1, 0.14, 0.2]);
+    sQuad(Bg, st, [u0, -0.14, y0], [u1, -0.14, y0], [u1, -0.14, y1], [u0, -0.14, y1], [1, 1, 1]);
+  }
+  function ribs(u0, u1, y0, y1, col, step) { for (var uu = u0; uu < u1; uu += step) sBox(B, st, uu, uu + 0.12, -0.08, 0.02, y0, y1, col); }
+  function carWreck(uc, vc, y0, along, col, flat) {                // a wreck: a crushed body and what is left of the cabin
+    var L = 4.3, Wd = 1.8, hb = flat ? 0.55 : 0.85;
+    if (along) { sBox(B, st, uc - L / 2, uc + L / 2, vc - Wd / 2, vc + Wd / 2, y0, y0 + hb, col); if (!flat) sBox(B, st, uc - 1.0, uc + 0.9, vc - Wd / 2 + 0.12, vc + Wd / 2 - 0.12, y0 + hb, y0 + hb + 0.45, stTint(col, 0.7)); }
+    else { sBox(B, st, uc - Wd / 2, uc + Wd / 2, vc - L / 2, vc + L / 2, y0, y0 + hb, col); if (!flat) sBox(B, st, uc - Wd / 2 + 0.12, uc + Wd / 2 - 0.12, vc - 1.0, vc + 0.9, y0 + hb, y0 + hb + 0.45, stTint(col, 0.7)); }
+  }
+  // slab and the shell
+  sBox(B, st, -W / 2 - 0.3, W / 2 + 0.3, -0.3, D + 0.3, -1.4, 0.04, conc);
+  sBox(B, st, -W / 2, W / 2, 0, D, 0, H, wallC);
+  sBox(B, st, -W / 2 - 0.2, W / 2 + 0.2, -0.2, D + 0.2, H, H + 0.3, [0.36, 0.37, 0.4]);
+  if (st.type === 'tow') {
+    ribs(-W / 2 + 0.2, W / 2 - 0.2, 0.05, H - 0.9, stTint(wallC, 0.86), 0.7);
+    roller(-9.6, -5.4, 4.4, [0.86, 0.7, 0.2], [0.76, 0.6, 0.16]); roller(-4.6, -0.4, 4.4, [0.86, 0.7, 0.2], [0.76, 0.6, 0.16]);
+    pdoor(4.6); win(6.6, 10.0, 1.1, 2.6, true);
+    sBox(B, st, -W / 2 - 0.15, W / 2 + 0.15, -0.3, 0.05, H - 1.0, H - 0.05, brand);
+    sPlane(ch, st, null, 4.2, -0.34, H - 0.52, 11.0, 0.9, -Math.PI / 2, storeSignMat(T0, 'band'));
+    for (u = -9.6; u <= -0.4; u += 4.6) { sBox(Be, st, u + 1.7, u + 2.5, -0.45, -0.25, 4.9, 5.05, [1, 0.92, 0.7]); glow(u + 2.1, -0.5, 4.95); }
+    // a hazard stripe along the bottom of the wall
+    for (u = -W / 2; u < W / 2 - 0.5; u += 1.0) sBox(B, st, u, u + 0.5, -0.1, 0.0, 0.05, 0.45, [0.95, 0.78, 0.1]);
+    // the fenced yard beside the workshop, full of wrecks
+    var Y0 = W / 2 + 0.6, Y1 = W / 2 + ST_LOTX - 0.6, fy = 2.4;
+    for (u = Y0; u <= Y1 + 0.01; u += 2.0) { sBox(B, st, u - 0.05, u + 0.05, 0.2, 0.3, 0, fy, steel); sBox(B, st, u - 0.05, u + 0.05, D + 4.4, D + 4.5, 0, fy, steel); }
+    for (v = 0.3; v <= D + 4.5; v += 2.0) sBox(B, st, Y1 - 0.05, Y1 + 0.05, v - 0.05, v + 0.05, 0, fy, steel);
+    [0.4, 1.3, 2.3].forEach(function (yy) {
+      sBox(B, st, Y0, Y1, 0.22, 0.28, yy, yy + 0.04, steel); sBox(B, st, Y0, Y1, D + 4.42, D + 4.48, yy, yy + 0.04, steel); sBox(B, st, Y1 - 0.03, Y1 + 0.03, 0.3, D + 4.5, yy, yy + 0.04, steel);
+    });
+    sQuad(Bg, st, [Y0, 0.25, 0], [Y1, 0.25, 0], [Y1, 0.25, fy], [Y0, 0.25, fy], [1, 1, 1]);
+    var wc = [[0.55, 0.16, 0.14], [0.2, 0.3, 0.5], [0.4, 0.42, 0.44], [0.3, 0.45, 0.3], [0.6, 0.5, 0.3], [0.25, 0.25, 0.28]];
+    [[Y0 + 2.2, 3.0], [Y0 + 2.2, 8.0], [Y0 + 6.0, 3.0], [Y0 + 6.0, 8.0], [Y0 + 2.2, 13.0], [Y0 + 6.0, 13.0], [Y0 + 4.1, 17.6]].forEach(function (p, i) {
+      var n = 1 + (i % 3 === 0 ? 2 : i % 2), y = 0;
+      for (k = 0; k < n; k++) { carWreck(p[0] + (rng() - 0.5) * 0.3, p[1], y, false, wc[Math.floor(rng() * wc.length)], k < n - 1); y += k < n - 1 ? 0.58 : 0; }
+    });
+    // stacked tyres and a drum or two by the workshop
+    for (k = 0; k < 5; k++) for (var h2 = 0; h2 < 3 + (k & 1); h2++) sBox(B, st, -W / 2 - 1.6, -W / 2 - 0.6, 1.5 + k * 1.2, 2.4 + k * 1.2, h2 * 0.26, h2 * 0.26 + 0.24, [0.08, 0.08, 0.09]);
+    // the tow truck, parked on the lot: cab, bed, boom and hook
+    var tu = W / 2 + 2.5, tv = -5.2, yel = [0.95, 0.76, 0.12];
+    sBox(B, st, tu, tu + 2.3, tv - 1.15, tv + 1.15, 0.55, 2.55, yel); sBox(B, st, tu + 0.15, tu + 1.1, tv - 1.17, tv + 1.17, 1.6, 2.4, [0.12, 0.16, 0.2]);
+    sBox(B, st, tu - 0.05, tu + 0.05, tv - 0.9, tv + 0.9, 0.7, 1.2, steel);
+    sBox(B, st, tu + 2.3, tu + 6.6, tv - 1.15, tv + 1.15, 0.6, 1.25, [0.2, 0.2, 0.22]); sBox(B, st, tu + 2.4, tu + 4.0, tv - 1.0, tv + 1.0, 1.25, 2.3, yel);
+    sBox(B, st, tu + 3.6, tu + 6.4, tv - 0.18, tv + 0.18, 2.1, 2.45, steel); sBox(B, st, tu + 6.2, tu + 6.5, tv - 0.08, tv + 0.08, 1.0, 2.2, dark);
+    sBox(B, st, tu + 6.0, tu + 6.9, tv - 0.9, tv + 0.9, 0.5, 0.7, dark);
+    sBox(Be, st, tu + 0.4, tu + 1.6, tv - 0.3, tv + 0.3, 2.55, 2.7, [1, 0.55, 0.1]);
+    [[tu + 1.2, -1], [tu + 1.2, 1], [tu + 4.6, -1], [tu + 4.6, 1], [tu + 5.8, -1], [tu + 5.8, 1]].forEach(function (w) { sBox(B, st, w[0] - 0.5, w[0] + 0.5, tv + w[1] * 1.15 - 0.15, tv + w[1] * 1.15 + 0.15, 0, 1.0, [0.06, 0.06, 0.07]); });
+    posts.push([tu + 1.0, tv, 1.4], [tu + 3.4, tv, 1.4], [tu + 5.8, tv, 1.4]);
+  } else {
+    // Hale Freight: a tall ribbed warehouse with two loading docks, a terminal of stacked boxes and a gantry crane
+    ribs(-W / 2 + 0.2, W / 2 - 0.2, 0.05, H - 1.4, stTint(wallC, 0.84), 0.55);
+    sBox(B, st, -W / 2 - 0.15, W / 2 + 0.15, -0.35, 0.05, H - 1.5, H - 0.05, brand);
+    sPlane(ch, st, null, 0, -0.38, H - 0.78, 15.0, 1.3, -Math.PI / 2, storeSignMat(T0, 'band'));
+    sBox(B, st, -W / 2 - 0.15, W / 2 + 0.15, -0.38, -0.34, H - 1.55, H - 1.45, acc);
+    roller(-9.8, -5.4, 4.6, [0.2, 0.3, 0.45], [0.16, 0.24, 0.38]); roller(-4.4, 0.0, 4.6, [0.2, 0.3, 0.45], [0.16, 0.24, 0.38]);
+    [-7.6, -2.2].forEach(function (uc) { sBox(B, st, uc - 2.6, uc + 2.6, -1.6, -0.1, 0, 1.1, conc); sBox(B, st, uc - 2.4, uc - 2.0, -1.75, -1.55, 0.3, 1.0, dark); sBox(B, st, uc + 2.0, uc + 2.4, -1.75, -1.55, 0.3, 1.0, dark); posts.push([uc, -0.9, 1.6]); });
+    pdoor(4.2, [0.85, 0.6, 0.2]); win(6.4, 10.2, 1.2, 2.6, true); win(1.8, 10.2, 5.0, 6.6, true);
+    for (u = -9.8; u <= 0; u += 5.4) { sBox(Be, st, u + 1.9, u + 2.5, -0.5, -0.3, 5.15, 5.3, [1, 0.95, 0.82]); glow(u + 2.2, -0.55, 5.2); }
+    // stacked shipping containers beside the warehouse and behind it
+    var CC = [[0.7, 0.16, 0.12], [0.12, 0.3, 0.55], [0.15, 0.45, 0.3], [0.85, 0.5, 0.12], [0.45, 0.45, 0.48], [0.62, 0.12, 0.3]];
+    function box40(uc, vc, y0, col, along) {
+      var L = 12.0, Wd = 2.44, Hh = 2.6;
+      if (along) { sBox(B, st, uc - L / 2, uc + L / 2, vc - Wd / 2, vc + Wd / 2, y0, y0 + Hh, col); for (var qq = -L / 2 + 0.5; qq < L / 2; qq += 0.9) sBox(B, st, qq + uc, qq + uc + 0.18, vc - Wd / 2 - 0.04, vc + Wd / 2 + 0.04, y0 + 0.1, y0 + Hh - 0.1, stTint(col, 0.8)); }
+      else { sBox(B, st, uc - Wd / 2, uc + Wd / 2, vc - L / 2, vc + L / 2, y0, y0 + Hh, col); for (var q2 = -L / 2 + 0.5; q2 < L / 2; q2 += 0.9) sBox(B, st, uc - Wd / 2 - 0.04, uc + Wd / 2 + 0.04, vc + q2, vc + q2 + 0.18, y0 + 0.1, y0 + Hh - 0.1, stTint(col, 0.8)); }
+    }
+    var Y0 = W / 2 + 0.8;
+    [Y0 + 1.3, Y0 + 3.9, Y0 + 6.5].forEach(function (uc, i) { var n = 3 - (i === 1 ? 0 : 1); for (k = 0; k < n; k++) box40(uc, 7.5, k * 2.62, CC[Math.floor(rng() * CC.length)], false); });
+    [-6.5, 6.0].forEach(function (uc, i) { for (k = 0; k < 2 + i; k++) box40(uc, D + 2.8, k * 2.62, CC[Math.floor(rng() * CC.length)], true); box40(uc, D + 5.4, 0, CC[Math.floor(rng() * CC.length)], true); });
+    // the gantry crane straddling the stacks beside the warehouse
+    var gy = [0.95, 0.72, 0.1], gH = 13.5, gu0 = Y0 - 0.3, gu1 = Y0 + 8.1;
+    [[gu0, 0.6], [gu1, 0.6], [gu0, 14.4], [gu1, 14.4]].forEach(function (p) { sBox(B, st, p[0] - 0.35, p[0] + 0.35, p[1] - 0.35, p[1] + 0.35, 0, gH, gy); sBox(B, st, p[0] - 0.6, p[0] + 0.6, p[1] - 0.9, p[1] + 0.9, 0, 0.5, dark); });
+    sBox(B, st, gu0 - 0.4, gu1 + 0.4, 0.2, 1.0, gH, gH + 1.0, gy); sBox(B, st, gu0 - 0.4, gu1 + 0.4, 14.0, 14.8, gH, gH + 1.0, gy);
+    sBox(B, st, gu0 - 0.4, gu0 + 0.4, 0.2, 14.8, gH, gH + 1.0, gy); sBox(B, st, gu1 - 0.4, gu1 + 0.4, 0.2, 14.8, gH, gH + 1.0, gy);
+    sBox(B, st, gu0 + 2.4, gu0 + 5.4, 6.4, 8.6, gH - 1.6, gH, [0.2, 0.22, 0.25]); sBox(B, st, gu0 + 3.8, gu0 + 4.0, 7.4, 7.6, 9.0, gH - 1.6, dark);
+    sBox(Be, st, gu0 + 2.9, gu0 + 4.9, 6.38, 6.42, gH - 1.2, gH - 0.4, [0.62, 0.5, 0.3]);
+    glow(gu0, 0.6, gH + 1.2); glow(gu1, 0.6, gH + 1.2);
+    // the gate house and its boom by the lot entrance
+    var bu = -(W / 2 + ST_LOTX - 3.2), bv = -2.6;
+    sBox(B, st, bu - 1.4, bu + 1.4, bv - 1.2, bv + 1.2, 0, 2.8, [0.82, 0.82, 0.8]); sBox(B, st, bu - 1.6, bu + 1.6, bv - 1.4, bv + 1.4, 2.8, 3.05, brand);
+    win(bu - 1.0, bu + 1.0, 1.1, 2.3, true);
+    sBox(B, st, bu + 1.5, bu + 1.9, -6.2, -5.8, 0, 1.1, [0.9, 0.2, 0.15]);
+    for (k = 0; k < 6; k++) sBox(B, st, bu + 1.9 + k * 1.0, bu + 2.9 + k * 1.0, -6.08, -5.92, 0.95, 1.1, k & 1 ? [0.95, 0.95, 0.95] : [0.9, 0.2, 0.15]);
+    posts.push([bu, bv, 1.8], [bu + 1.7, -6.0, 0.5]);
+  }
+  // lamp posts and the pylon (shared)
+  [-1, 1].forEach(function (sg) {
+    var pu = sg * (W / 2 + 4.5), pv = -9.5;
+    if (st.type === 'tow' && sg > 0) pu = W / 2 + 8.5;
+    sBox(B, st, pu - 0.12, pu + 0.12, pv - 0.12, pv + 0.12, 0, 7.2, steel); sBox(B, st, pu - 0.25, pu + 0.25, pv - 0.25, pv + 0.25, 0, 0.5, conc);
+    sBox(B, st, pu - 0.18, pu + 0.18, pv - 0.9, pv + 0.1, 7.1, 7.3, steel); sBox(Be, st, pu - 0.15, pu + 0.15, pv - 0.85, pv + 0.05, 7.08, 7.1, [1, 0.95, 0.82]);
+    posts.push([pu, pv, 0.5]); glow(pu, pv - 0.4, 7.0);
+  });
+  var pyu = -(W / 2 + ST_LOTX - 1.5), pyv = -12.5;
+  sBox(B, st, pyu - 0.25, pyu + 0.25, pyv - 0.25, pyv + 0.25, 0, 8.2, steel); sBox(B, st, pyu - 0.6, pyu + 0.6, pyv - 0.6, pyv + 0.6, 0, 0.6, conc);
+  sBox(B, st, pyu - 0.35, pyu + 0.35, pyv - 2.1, pyv + 2.1, 8.2, 11.0, brand);
+  sPlane(ch, st, null, pyu - 0.37, pyv, 9.6, 4.0, 2.6, Math.PI, storeSignMat(T0, 'pylon')); sPlane(ch, st, null, pyu + 0.37, pyv, 9.6, 4.0, 2.6, 0, storeSignMat(T0, 'pylon'));
+  posts.push([pyu, pyv, 0.7]);
+  st.posts = posts;
+  addMesh(ch, B.build(), M.wall); addMesh(ch, Bs.build(), M.shiny); addMesh(ch, Be.build(), M.emis); addMesh(ch, Bl.build(), M.lot);
+  var gg = Bg.build(); if (gg) { var gm = addMesh(ch, gg, M.glass); if (gm) gm.renderOrder = 3; }
+  if (glows.length) { var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(glows, 3)); var pts = new T.Points(pg, MAT.glow); pts.frustumCulled = false; ch.group.add(pts); }
+}
+// Rosa's Diner: Danny's room upstairs, set back over the kitchen, with an outside stair up the side
+function placeDinerExtra(ch, st, B, Be, Bg) {
+  var W = ST_W, D = ST_D, H = ST_H, y0 = H + 0.25, y1 = y0 + 3.1, v0 = 6.0, u0 = -W / 2 + 1.0, u1 = 4.0, cream = [0.93, 0.87, 0.74], trim = [0.55, 0.16, 0.14], dark = [0.13, 0.14, 0.16], steel = [0.5, 0.52, 0.55];
+  sBox(B, st, u0, u1, v0, D - 0.5, y0, y1, cream);
+  sBox(B, st, u0 - 0.3, u1 + 0.3, v0 - 0.4, D - 0.2, y1, y1 + 0.22, trim);                         // the roof edge
+  [[u0 + 1.2, u0 + 3.2, true], [u0 + 5.0, u0 + 7.0, false], [u0 + 9.0, u0 + 11.0, true]].forEach(function (w) {
+    sBox(B, st, w[0] - 0.12, w[1] + 0.12, v0 - 0.08, v0 + 0.02, y0 + 0.9, y0 + 2.5, dark);
+    sQuad(w[2] ? Be : B, st, [w[0], v0 - 0.1, y0 + 1.0], [w[1], v0 - 0.1, y0 + 1.0], [w[1], v0 - 0.1, y0 + 2.4], [w[0], v0 - 0.1, y0 + 2.4], w[2] ? [0.75, 0.58, 0.32] : [0.12, 0.16, 0.22]);
+    sQuad(Bg, st, [w[0], v0 - 0.12, y0 + 1.0], [w[1], v0 - 0.12, y0 + 1.0], [w[1], v0 - 0.12, y0 + 2.4], [w[0], v0 - 0.12, y0 + 2.4], [1, 1, 1]);
+    sBox(B, st, w[0] - 0.2, w[1] + 0.2, v0 - 0.45, v0 - 0.05, y0 + 0.75, y0 + 0.9, trim);           // a sill and a window box
+    sBox(B, st, w[0], w[1], v0 - 0.55, v0 - 0.1, y0 + 0.85, y0 + 1.15, [0.25, 0.5, 0.22]);
+  });
+  // the door to the room, at the top of the stair on the right
+  sBox(B, st, u1 - 0.05, u1 + 0.05, v0 + 2.0, v0 + 3.1, y0, y0 + 2.2, [0.45, 0.2, 0.15]);
+  // the outside stair: a landing on the roof, a flight down the right-hand side of the building to the lot
+  var su0 = W / 2 + 0.35, su1 = W / 2 + 1.45, n = 14, k;
+  sBox(B, st, u1, W / 2 + 1.45, v0 + 1.6, v0 + 3.4, y0 - 0.12, y0, steel);
+  for (k = 0; k < n; k++) { var vv = v0 + 1.6 - (k + 1) * 0.42, yy = y0 - (k + 1) * (y0 / n); sBox(B, st, su0, su1, vv, vv + 0.42, yy, yy + 0.07, steel); }
+  sBox(B, st, su1, su1 + 0.06, v0 + 1.6 - n * 0.42, v0 + 3.4, 0, 0.06, steel);
+  for (k = 0; k <= n; k += 2) { var pv = v0 + 1.6 - k * 0.42, py = y0 - k * (y0 / n); sBox(B, st, su1 - 0.05, su1 + 0.05, pv - 0.04, pv + 0.04, py, py + 1.0, steel); }
+  sBox(Be, st, u1 + 0.1, u1 + 0.3, v0 + 2.4, v0 + 2.6, y0 + 2.3, y0 + 2.5, [1, 0.9, 0.7]);
+}
+
+/* ---------- on the map ---------- */
+MAPX.push(function (out) {
+  ['diner', 'tow', 'freight'].forEach(function (k) {
+    var st = PLACE[k]; if (!st) return;
+    out.push({ x: st.cx, z: st.cz, k: 'sq', col: k === 'diner' ? '#ff8a8a' : k === 'tow' ? '#f0c53a' : '#7aa0c8', lab: PLACE_NAME[k], edge: typeof STORY !== 'undefined' && STORY.on });
+  });
+});
+window.__places = { PLACE: PLACE, navRoute: navRoute, navRamps: navRamps, placeHere: placeHere };
 /* @module online/crew.js | Online | co-op jobs */
 /* =====================================================================
    H6r. CREW: co-op jobs with a friend on the highway.
@@ -27602,7 +27841,7 @@ function coopPeerOk(c) {                                     // a partner's crew
 function coopSync() { if (typeof livePush === 'function') livePush(true); coopRenderSoon(); }
 
 /* ---------- small helpers ---------- */
-function coopStore(ss) { var st = ss >= 0 ? STORES[ss] : null; return st && !st.safe ? st : null; }
+function coopStore(ss) { var st = ss >= 0 ? STORES[ss] : null; return st && !st.safe && st.place !== 'tow' && st.place !== 'freight' ? st : null; }
 function coopMateG() { return COOP.mate ? SOC.ghosts[COOP.mate] || null : null; }
 function coopMateCo() { var g = coopMateG(), c = g && g.t && g.t.co; return c && c.id === COOP.id ? c : null; }
 function coopMateNm() { var g = coopMateG(); return g ? ghostName(g) : COOP.mateName || 'Your partner'; }
@@ -27618,7 +27857,7 @@ function coopReset(silent) {
 function coopPickStore() {                                   // the open store a hold-up should hit: the nearest one ahead on this road, else the nearest in reach
   var best = null, bd = 1e9;
   STORES.forEach(function (st) {
-    if (st.safe || st.state !== 'open') return;
+    if (st.safe || st.place === 'tow' || st.place === 'freight' || st.state !== 'open') return;
     var d = Math.hypot(st.cx - car.x, st.cz - car.z); if (d > 3200) return;
     var rel = jobDs(st.s, rd.s), score = jobFar(rel) ? d + 800 : rel >= 40 ? rel : d + 1500;
     if (score < bd) { bd = score; best = st; }
@@ -33746,7 +33985,7 @@ ENGINE.system('render', 'Graphics/fps', 600, function (F) { fpsFrame(F.rawDt); }
 
 /* @module gameplay/story.js | Gameplay | story mode */
 /* =====================================================================
-   H9s. STORY MODE: "Last Exit". Eight chapters and an epilogue with in-engine cutscenes, a cast with their own reasons,
+   H9s. STORY MODE: "The Last Shipment" (v75). Fourteen chapters at real places (Rosa's Diner, Teo's Tow, Hale Freight), in-engine cutscenes,
    and a finale whose cash carries over to Online.
    Story and Online are two modes of the same world. Each has its own wallet: entering Story swaps the
    online wallet out (CASH holds the story wallet while you play the story, so every system that pays or
@@ -33755,22 +33994,23 @@ ENGINE.system('render', 'Graphics/fps', 600, function (F) { fpsFrame(F.rawDt); }
    u runs along the road, v runs out across the shoulder (v = 0 is the edge of the outer lane), h is height.
    Traffic near the anchor is cleared and the traffic clock is held while a scene plays.
    ===================================================================== */
-var STORY_KEY = 'lastexit.story.v1', MODE_KEY = 'lastexit.mode.v1';
+var STORY_KEY = 'mm.story.v2', STORY_KEY_OLD = 'lastexit.story.v1', MODE_KEY = 'lastexit.mode.v1', STORY_VER = 2;
 var STORY = { on: false, ch: 0, done: {}, fav: {}, med: {}, ckFor: 0, fin: false, cash: null, moved: 0, stash: null, mis: null, say: [], sayT: 0, sayCur: null, ready: false, fails: 0 };
 function stCashBlank() { return { bal: 0, earned: 0, escapes: 0, busts: 0, tickets: 0, best: 0 }; }
 function stCashCopy(a) { var o = stCashBlank(); for (var k in o) o[k] = typeof a[k] === 'number' && isFinite(a[k]) ? Math.max(0, Math.round(a[k])) : 0; return o; }
 function storyNorm(o) {
   var s = { ch: 0, done: {}, fav: {}, med: {}, fin: false, cash: stCashBlank(), moved: 0 };
   if (!o || typeof o !== 'object') return s;
+  if (o.v !== STORY_VER) { s.cash = stCashCopy(o.cash || {}); s.cash.bal = Math.min(1e9, s.cash.bal); s.moved = Math.min(1e10, Math.max(0, Math.round(+o.moved || 0))); return s; }   // v75: a new story; the old one's progress does not apply
   s.ch = Math.max(0, Math.min(MIS.length, Math.round(+o.ch || 0)));
-  if (o.done && typeof o.done === 'object') for (var k in o.done) if (/^c\d$/.test(k) && o.done[k]) s.done[k] = 1;
+  if (o.done && typeof o.done === 'object') for (var k in o.done) if (/^c\d+$/.test(k) && o.done[k]) s.done[k] = 1;
   if (o.fav && typeof o.fav === 'object') for (k in o.fav) if (/^f\d+$/.test(k) && o.fav[k]) s.fav[k] = 1;
   if (o.med && typeof o.med === 'object') for (k in o.med) { var md = Math.round(+o.med[k]); if (/^[cf]\d+$/.test(k) && md >= 1 && md <= 3) s.med[k] = md; }
   s.fin = !!o.fin; s.cash = stCashCopy(o.cash || {}); s.cash.bal = Math.min(1e9, s.cash.bal); s.moved = Math.min(1e10, Math.max(0, Math.round(+o.moved || 0)));
   return s;
 }
-function storySnap() { return { ch: STORY.ch, done: STORY.done, fav: STORY.fav, med: STORY.med, fin: STORY.fin, cash: STORY.stash ? stCashCopy(CASH) : STORY.cash, moved: STORY.moved }; }
-function storyLoad() { var o = null; try { o = JSON.parse(localStorage.getItem(STORY_KEY) || 'null'); } catch (e) {} storyApplySave(o); }
+function storySnap() { return { v: STORY_VER, ch: STORY.ch, done: STORY.done, fav: STORY.fav, med: STORY.med, fin: STORY.fin, cash: STORY.stash ? stCashCopy(CASH) : STORY.cash, moved: STORY.moved }; }
+function storyLoad() { var o = null; try { o = JSON.parse(localStorage.getItem(STORY_KEY) || 'null') || JSON.parse(localStorage.getItem(STORY_KEY_OLD) || 'null'); } catch (e) {} storyApplySave(o); }
 function storyApplySave(o) {
   var s = storyNorm(o); STORY.ch = s.ch; STORY.done = s.done; STORY.fav = s.fav; STORY.med = s.med; STORY.fin = s.fin; STORY.moved = s.moved;
   if (STORY.stash) { for (var k in s.cash) CASH[k] = s.cash[k]; } else STORY.cash = s.cash;
@@ -33811,251 +34051,158 @@ var CAST = {
 // a scene line: [who, text] (who '' = caption). Shots: dur (s, or from the lines), cam [u, v, h, lu, lv, lh] from -> to, fov,
 // act {name: {at:[u,v], to:[u,v], face:[u,v] | name, pose, hide}}, car {key: {ti, col, at:[u,v], to:[u,v], yaw, cop, hide}}, title, fade.
 var MIS = [
-  { id: 'c0', n: 'One', title: 'Parole', time: 'day', car: ['hatch', 0x6e8fa8], pay: 800,
-    blurb: 'Four years inside. Your sister Rosa is the only one who came.',
+  { id: 'c0', n: 'One', title: 'The Last Run', time: 'night', car: ['muscle', 0x1c1e24], pay: 500, police: true,
+    blurb: 'Four years ago. One last job with Jules, and the night it all went wrong.',
     intro: [
-      { dur: 6.5, title: ['LAST EXIT', 'Chapter One · Parole'], cam: [[-40, -14, 9, 10, 1, 1], [-26, -10, 6, 6, 1, 1.2]], fov: 46, fade: 'in',
+      { dur: 6, title: ['MIDNIGHT METRO', 'Chapter One · The Last Run'], cam: [[-34, -12, 8, -4, 1.4, 1], [-24, -9, 5.5, -4, 1.4, 1.2]], fov: 46, fade: 'in',
+        act: { danny: { at: [-3.4, 2.4], face: [-8, 1.6], pose: 'phone' } } },
+      { act: { danny: { pose: 'phone', face: [10, 3] } },
+        lines: [['', 'Four years ago.'], ['jules', 'Danny. Tell me you’re close.'], ['danny', 'Engine’s warm, tank’s full. Where are you?'], ['jules', 'Two minutes up the road. I’ve got the bag, and the alarm is already ringing.'], ['danny', 'Then stop talking and start running.']] },
+      { dur: 2.6, cam: [[-12, -3.4, 1.4, -6, 1.6, 1.0], [-11, -3.2, 1.3, -6, 1.6, 1.0]], fov: 38, fade: 'out', act: { danny: { to: [-6.4, 0.6], pose: 'idle' } } }
+    ],
+    steps: [{ t: 'job', job: 'getaway', tier: { n: 'The last run', heat: 2, dist: 3600, pay: 0 }, label: 'Pick up Jules, lose the police, get to the drop',
+      say: [['jules', 'Go, go, go! They saw the car!'], ['danny', 'Everybody sees the car. Nobody catches the car.'], ['jules', 'Lose them and get us to the drop. The buyer won’t wait.']] },
+      { t: 'scene', label: 'The drop', shots: [
+        { dur: 4, cam: [[-22, -8, 4.5, 4, 2, 1], [-16, -6, 3.5, 4, 2, 1]], fov: 42, fade: 'in',
+          car: { jcar: { ti: 'supercar', col: 0x2a2d33, at: [11, 1.6] } },
+          act: { danny: { at: [-5.2, 2.4], face: 'jules' }, jules: { at: [-3.4, 2.8], face: 'danny', pose: 'idle' } } },
+        { act: { jules: { pose: 'talk' } },
+          lines: [['jules', 'This is it. I’ll take the bag to the buyer. You wait here.'], ['danny', 'That wasn’t the plan.'], ['jules', 'Plans change, Danny. Trust me.']] },
+        { dur: 4.2, cam: [[-6, -2.6, 1.6, 6, 2.6, 1.3], [-5.6, -2.4, 1.6, 8, 2.6, 1.3]], fov: 40, fixed: true,
+          act: { jules: { to: [9.6, 3.2], pose: 'idle' }, danny: { face: [10, 3] } }, lines: [['danny', 'Jules?']] },
+        { dur: 5.5, cam: [[-20, -7, 3, 10, 0, 1], [-18, -6.5, 3, 30, -2, 1]], fov: 44, fixed: true,
+          act: { jules: { hide: true } }, car: { jcar: { to: [120, -2.4] } },
+          lines: [['', 'Jules drove off with the bag.']] },
+        { dur: 6, cam: [[-26, -8, 4, -6, 2, 1], [-22, -7, 3.5, -6, 2, 1]], fov: 42, fixed: true,
+          car: { jcar: { hide: true }, cop1: { ti: 'police', col: 0x23262c, at: [-70, -2.4], to: [-15, 1.6], cop: true }, cop2: { ti: 'police', col: 0x23262c, at: [-90, -2.4], to: [3, 1.4], cop: true } },
+          act: { danny: { pose: 'handsup', face: [-15, 1.6] } }, lines: [['', 'The police found Danny instead.']], fade: 'out' }
+      ] }],
+    outro: [{ dur: 4, title: ['', 'Four years later'], cam: [[-30, -12, 8, 4, 2.4, 0.8], [-24, -10, 7, 4, 2.4, 0.8]], fov: 44, fade: 'in', act: { danny: { hide: true } } }] },
+
+  { id: 'c1', n: 'Two', title: 'Parole', time: 'day', car: ['hatch', 0x6e8fa8], pay: 900, at: { place: 'diner', back: 2400 }, outAt: 'tow',
+    blurb: 'Out after four years. Rosa is the only one waiting, and her diner needs a delivery driver.',
+    intro: [
+      { dur: 6.5, title: ['MIDNIGHT METRO', 'Chapter Two · Parole'], cam: [[-40, -14, 9, 10, 1, 1], [-26, -10, 6, 6, 1, 1.2]], fov: 46, fade: 'in',
         act: { danny: { at: [-14, 1.8], to: [-2, 2.4] }, rosa: { at: [4, 2.6], face: 'danny', pose: 'arms' } } },
-      { cam: [[-1, -2.2, 1.6, 4, 2.4, 1.5], [0, -2.6, 1.6, 4, 2.4, 1.5]], fov: 38,
-        act: { danny: { to: [2.2, 2.2], face: 'rosa' }, rosa: { face: 'danny' } },
-        lines: [['rosa', 'Four years, and you still walk like you’re late for something.'], ['danny', 'Bus let me off a mile back. Driver said I looked like trouble.'], ['rosa', 'You do.']] },
-      { cam: [[6.5, -1.4, 1.62, 2.2, 2.3, 1.55], [6.6, -1.2, 1.62, 2.2, 2.3, 1.55]], fov: 34,
-        lines: [['danny', 'Rosa. Thanks for coming.'], ['rosa', 'Don’t. Mom would have come. Somebody had to.']] },
-      { cam: [[0.4, -1.6, 1.6, 4, 2.6, 1.55], [0.8, -1.5, 1.58, 4, 2.6, 1.55]], fov: 30,
-        act: { rosa: { pose: 'talk' } },
-        lines: [['rosa', 'I kept your room. I kept the diner, barely. One shot, Danny: parole officer, a job, home by ten.'], ['danny', 'I’m done with all that. I mean it.'], ['rosa', 'You meant it last time too.']] },
+      { act: { danny: { to: [2.2, 2.2], face: 'rosa' }, rosa: { face: 'danny' } },
+        lines: [['rosa', 'Four years, and you still walk like you’re late for something.'], ['danny', 'The bus let me off a mile back. The driver said I looked like trouble.'], ['rosa', 'You do.']] },
+      { act: { rosa: { pose: 'talk' } },
+        lines: [['danny', 'Thanks for coming, Rosa.'], ['rosa', 'Somebody had to. Your room is still upstairs. The diner is still open. Barely.'], ['rosa', 'One shot, Danny. A real job, home by ten, and no more Jules.'], ['danny', 'No more Jules. I promise.']] },
       { cam: [[-8, -6, 2.4, 1.5, 1.6, 0.9], [-6, -5, 2.2, 1, 1.6, 0.9]], fov: 40, fade: 'out',
         act: { rosa: { to: [0.6, 3.6], pose: 'idle' }, danny: { to: [-0.4, 0.4] } },
-        lines: [['rosa', 'You drive. My back’s killing me.']] }
+        lines: [['rosa', 'You drive. My feet are killing me.']] }
     ],
-    steps: [{ t: 'goto', dist: 1100, label: 'Stop at the corner store for Rosa',
-      say: [['rosa', 'Pull in at the corner store. We’re out of coffee filters and I’m out of patience.'], ['danny', 'Four years and the first errand is coffee filters.'], ['rosa', 'Welcome home.']] },
-      { t: 'goto', dist: 2200, label: 'Drive Rosa to the diner',
-      say: [['rosa', 'Teo needs a hand at the tow yard. Honest work. Bad coffee.'], ['danny', 'Teo Marín is still alive? He was old when I was ten.'], ['rosa', 'He’s the reason the diner’s still open. He floated me when the bank wouldn’t.'], ['danny', 'Since when does Teo have money to float anybody?'], ['rosa', '…Just be nice to him.']] }],
+    steps: [{ t: 'goto', at: 'diner', par: 110, label: 'Drive Rosa home to the diner',
+      say: [['rosa', 'The diner is just up Route 5. You remember the way?'], ['danny', 'Big red sign, pie in the window. I remember.'], ['rosa', 'We have a new neighbor up the road. Hale Freight keeps sending men to buy Teo’s tow yard.'], ['danny', 'Teo Marín is still around? He was old when I was ten.'], ['rosa', 'He is the reason the diner is still open. Be nice to him.']] },
+      { t: 'scene', at: 'diner', label: 'Home', shots: [
+        { dur: 5, cam: [[-28, -6, 6.5, 1, 16, 3.5], [-19, -3, 4.6, 1, 16, 3]], fov: 44, fade: 'in',
+          act: { rosa: { at: [-5.6, 11.4], to: [-0.6, 15.2] }, danny: { at: [-7, 11.8], to: [-2.4, 14.8] } } },
+        { act: { rosa: { face: 'danny', pose: 'talk' }, danny: { face: 'rosa' } },
+          lines: [['rosa', 'Home sweet home. Coffee, pie, and a roof that leaks when it rains.'], ['danny', 'You painted the sign.'], ['rosa', 'Somebody had to. Now, the lunch rush. My delivery driver quit this morning.'], ['danny', 'I got out an hour ago.'], ['rosa', 'And now you have a job. Two orders up the road, and Teo’s lunch at the tow yard.']] },
+        { dur: 3.4, cam: [[-4.5, 9.5, 1.7, 0.2, 17.6, 1.5], [-4, 10, 1.7, 0.2, 17.6, 1.5]], fov: 40, fixed: true,
+          act: { rosa: { to: [0.2, 18.0], pose: 'idle' }, danny: { face: [0.2, 18] } } },
+        { dur: 2.2, cam: [[-4, 10, 1.7, -2.4, 15, 1.4], [-4.2, 9.8, 1.7, -2.4, 15, 1.4]], fov: 38, fixed: true, fade: 'out',
+          act: { rosa: { hide: true }, danny: { pose: 'hips', face: [-8, 9.5] } } }
+      ] },
+      { t: 'multi', stops: [550, 600], names: ['the motel', 'the truck stop'], time: 120, label: 'Deliver the lunch orders while they’re hot',
+      say: [['rosa', 'Motel first. Room twelve, extra fries.'], ['rosa', 'Then the truck stop. Don’t let the drivers talk your ear off.']] },
+      { t: 'goto', at: 'tow', par: 70, label: 'Bring Teo his lunch at the tow yard',
+      say: [['rosa', 'The last bag is Teo’s. Tuna melt. He’ll pretend he doesn’t want it.']] }],
     outro: [
-      { cam: [[16, -7, 2.6, 4, 2, 1.1], [13, -6, 2.2, 3.5, 2, 1.1]], fov: 42, fade: 'in',
-        car: { tow: { ti: 'pickup', col: 0xd9c24a, at: [11, 1.6] } },
-        act: { teo: { at: [7.5, 2.6], face: 'danny', pose: 'hips' }, danny: { at: [2.6, 2.2], to: [5.6, 2.2] }, rosa: { at: [1.2, 2.9], to: [3.4, 3.1] } },
-        lines: [['teo', 'Look at this. The kid comes back with all his teeth.'], ['danny', 'Teo.']] },
-      { cam: [[5.5, -1.3, 1.6, 7.5, 2.6, 1.6], [5.7, -1.2, 1.6, 7.5, 2.6, 1.6]], fov: 32, act: { teo: { pose: 'talk' } },
-        lines: [['teo', 'I got work for you tomorrow. A repo, nothing heavy. Pays cash. Don’t tell your parole lady.'], ['rosa', 'Teo.'], ['teo', 'What? The man needs gas money.']] },
-      { cam: [[9.5, -1.5, 1.55, 4.2, 2.8, 1.5], [9.3, -1.6, 1.55, 4.2, 2.8, 1.5]], fov: 30, act: { teo: { pose: 'idle', face: 'rosa' } },
-        lines: [['teo', 'Rosa… the man from Hale Freight called again.'], ['rosa', 'Not now.'], ['danny', 'Hale Freight? What does a trucking company want with a diner?'], ['teo', 'Paperwork. Nothing. Go home, get some sleep.']] }
+      { dur: 5, cam: [[-26, -5, 6.5, 4, 16, 3.5], [-18, -2, 4.4, 4, 16, 3]], fov: 44, fade: 'in',
+        act: { teo: { at: [4.6, 17.8], to: [-2.6, 13.8], pose: 'idle' }, danny: { at: [-6.4, 11.6], to: [-4.4, 12.6] } } },
+      { act: { teo: { face: 'danny', pose: 'talk' }, danny: { face: 'teo' } },
+        lines: [['teo', 'Is that Danny Vance? Four years, and you still drive like the road owes you money.'], ['danny', 'Teo. Rosa sent lunch.'], ['teo', 'Tuna melt? I hate tuna melts.'], ['teo', '…Tell her thank you.']] },
+      { act: { teo: { pose: 'hips' } },
+        lines: [['teo', 'You need work. I need a driver who can back a tow truck in without hitting my fence.'], ['danny', 'I can do that.'], ['teo', 'Good. Tomorrow, seven sharp. Bring your own coffee. Mine is terrible.']] },
+      { dur: 3, cam: [[-30, -8, 8, 2, 16, 4], [-34, -10, 10, 2, 16, 4]], fov: 44, fixed: true, fade: 'out' }
     ] },
-  { id: 'c1', n: 'Two', title: 'The Tow', time: 'day', car: ['pickup', 0xd9c24a], pay: 1500,
-    blurb: 'Teo’s first job for you: a repo that is going to the wrong kind of place.',
+
+  { id: 'c2', n: 'Three', title: 'The Hook', time: 'day', car: ['pickup', 0xd9c24a], pay: 1500, at: 'tow', outAt: 'tow',
+    blurb: 'Teo teaches you the tow business. The last car on his list is not broken down at all.',
     intro: [
-      { dur: 5, title: ['Chapter Two', 'The Tow'], cam: [[-30, -12, 7, 6, 2, 1], [-20, -9, 5, 5, 2, 1.1]], fov: 44, fade: 'in',
-        act: { teo: { at: [4.5, 2.4], face: 'danny', pose: 'hips' }, danny: { at: [1.8, 2.0], face: 'teo' } } },
-      { cam: [[1.2, -1.4, 1.6, 4.5, 2.4, 1.6], [1.4, -1.3, 1.6, 4.5, 2.4, 1.6]], fov: 32, act: { teo: { pose: 'talk' } },
-        lines: [['teo', 'Customer skipped six payments. He’s driving it right now. Follow him till he parks, and don’t let him see you. Then it goes to the harbor depot.'], ['danny', 'Since when do repos go to the harbor?'], ['teo', 'Since the man paying for it says so. The gate closes at noon. Move.']] },
-      { cam: [[5.2, -1.2, 1.62, 1.8, 2.0, 1.58], [5.0, -1.3, 1.62, 1.8, 2.0, 1.58]], fov: 30, act: { teo: { pose: 'idle' } },
-        lines: [['danny', 'Teo. Whose car is it?'], ['teo', 'It belongs to whoever has the keys. Today that’s you.']] }
+      { dur: 5.5, title: ['MIDNIGHT METRO', 'Chapter Three · The Hook'], cam: [[-26, -5, 6.5, 6, 15, 3], [-18, -2, 4.4, 6, 15, 3]], fov: 44, fade: 'in',
+        act: { teo: { at: [-2.4, 13.6], face: 'danny', pose: 'hips' }, danny: { at: [-5.4, 12.4], to: [-4.2, 12.8], face: 'teo' } } },
+      { act: { teo: { pose: 'talk' } },
+        lines: [['teo', 'Lesson one: the hook. Back in slow, line it up, lift.'], ['teo', 'Lesson two: the car should never know what happened.'], ['danny', 'Sounds like my old job.'], ['teo', 'Your old job ended in handcuffs. This one ends with a receipt.']] },
+      { lines: [['teo', 'One on the list today. A silver sedan, broken down on Route 5. The owner wants it brought in.'], ['danny', 'Easy money.'], ['teo', 'There is no such thing. Go.']] },
+      { dur: 2.4, cam: [[-14, 6, 2, -8, 9.5, 1], [-14.5, 5.6, 2, -8, 9.5, 1]], fov: 40, fixed: true, fade: 'out', act: { danny: { to: [-7.4, 8.4] } } }
     ],
-    steps: [{ t: 'tail', dist: 1700, kmh: 92, ti: 'coupe', col: 0xb0352b, label: 'Follow the red coupe until it parks',
-      say: [['teo', 'Not so close, kid. He sees a pickup in his mirror for five miles, he knows.'], ['danny', 'I did this for a living, Teo.'], ['teo', 'That’s what worries me.']] },
-      { t: 'job', job: 'courier', tier: { n: 'Repo', dist: 4200, pace: 27, pay: 0 }, label: 'Collect the car, then beat the depot gate',
-      say: [['danny', 'Rosa, Teo’s got me running cars to the docks.'], ['rosa', 'That’s his business. Just don’t speed. Please.'], ['danny', 'Too late.']] }],
+    steps: [{ t: 'tail', dist: 1600, kmh: 86, ti: 'sedan', col: 0xb8bcc2, label: 'The “broken-down” sedan just drove off. Follow it',
+      say: [['danny', 'Teo, your broken-down car is doing ninety.'], ['teo', 'Then it isn’t broken. Stay back and see where it goes.']] },
+      { t: 'scene', label: 'The sedan', shots: [
+        { dur: 4.5, cam: [[-16, -6, 3.5, 8, 2.2, 1], [-12, -5, 3, 8, 2.2, 1]], fov: 42, fade: 'in',
+          car: { sed: { ti: 'sedan', col: 0xb8bcc2, at: [10, 1.6] } },
+          act: { thug: { at: [12.4, 3.0], face: [0, 2], pose: 'phone' }, danny: { at: [-4.6, 2.6], face: 'thug' } } },
+        { act: { thug: { to: [26, 3.2] } },
+          lines: [['thug', 'It’s parked. Tell Hale’s people to pick it up tonight. Same as the others.'], ['danny', 'Hale.']] },
+        { act: { thug: { at: [9, 3.0], face: 'danny', pose: 'idle' }, danny: { to: [4, 2.6], face: 'thug' } },
+          lines: [['thug', 'Hey! Get away from that car!'], ['danny', 'Tow company. Your car is coming with me.'], ['thug', 'Not without these papers it isn’t.']] },
+        { dur: 2.6, cam: [[-8, -3, 2, 14, 0, 1], [-7, -3, 2, 30, -2, 1]], fov: 42, fixed: true, fade: 'out',
+          act: { thug: { hide: true } }, car: { run: { ti: 'coupe', col: 0x2b2d33, at: [16, 1.6], to: [90, -2.4] } } }
+      ] },
+      { t: 'job', job: 'takedown', tier: { n: 'Hale’s driver', kmh: 140, pay: 0 }, label: 'He took the papers and ran. Stop his car',
+      say: [['teo', 'Danny, what is going on out there?'], ['danny', 'The driver is running. Whatever is in those papers, he doesn’t want us to see it.']] },
+      { t: 'goto', at: 'tow', par: 240, label: 'Tow the sedan back to the yard',
+      say: [['teo', 'Bring it in. Let’s see what is so special about a silver sedan.']] }],
     outro: [
-      { cam: [[-12, -7, 2.2, 5, 2.2, 1.2], [-9, -6, 2, 5, 2.2, 1.2]], fov: 40, fade: 'in',
-        car: { jcar: { ti: 'supercar', col: 0xff6a1a, at: [9, 1.6] } },
-        act: { jules: { at: [6.2, 2.9], face: 'danny', pose: 'arms' }, danny: { at: [-1, 1.4], to: [3.4, 1.9] } },
-        lines: [['jules', 'Danny Vance. Out early for good behavior? That doesn’t sound like you.'], ['danny', 'Jules.']] },
-      { cam: [[3, -1.1, 1.6, 6.2, 2.9, 1.62], [3.2, -1.0, 1.6, 6.2, 2.9, 1.62]], fov: 30, act: { jules: { pose: 'talk' } },
-        lines: [['jules', 'You’re angry. I get it. I’d be angry.'], ['danny', 'You left me in a ditch with two broken ribs and a cop on my chest. Angry isn’t the word.'], ['jules', 'I panicked. I’ve thought about that night every day for four years.']] },
-      { cam: [[7, -1.0, 1.6, 3.4, 1.9, 1.6], [6.8, -1.1, 1.6, 3.4, 1.9, 1.6]], fov: 30,
-        lines: [['danny', 'Me too. I had more time to think.'], ['jules', 'The man who owns this depot wants to meet you. Vincent Hale. He heard who brought his car in under the clock.'], ['jules', 'Saturday. The long straight on Route 9. Bring something fast.']] }
+      { dur: 4.5, cam: [[-26, -5, 6, -6, 14, 2], [-19, -2, 4.4, -6, 14, 2]], fov: 44, fade: 'in',
+        car: { sed: { ti: 'sedan', col: 0xb8bcc2, at: [-15, 13.4] } },
+        act: { teo: { at: [-10, 14.6], face: [-15, 13.4], pose: 'hips' }, danny: { at: [-7.6, 13.6], face: 'teo' } } },
+      { act: { teo: { face: 'danny', pose: 'talk' } },
+        lines: [['teo', 'Nothing wrong with the engine. Nothing wrong with anything. This car isn’t broken down. It’s stolen.'], ['danny', 'And the papers say Hale Freight.'], ['teo', 'Hale. The same Hale who wants to buy my yard.']] },
+      { lines: [['danny', 'A tow yard is a good place to hide stolen cars. Nobody asks why a car is sitting in a tow yard.'], ['teo', 'So that is why he wants it.'], ['teo', 'I’m calling the police.'], ['danny', 'Teo, I’m on parole. They’ll look at me first.'], ['teo', '…Then we need somebody who will look at Hale.']] },
+      { dur: 3, cam: [[-30, -8, 8, -6, 14, 3], [-34, -10, 10, -6, 14, 3]], fov: 44, fixed: true, fade: 'out' }
     ] },
-  { id: 'c2', n: 'Three', title: 'Old Friends', time: 'dusk', car: ['muscle', 0x1f3a66], pay: 4000,
-    blurb: 'Jules wants a race. Teo wants you to win it. Hale is watching.',
+
+  { id: 'c3', n: 'Four', title: 'First Day', time: 'day', car: ['sedan', 0x3a4a5c], pay: 2500, at: 'tow',
+    blurb: 'Detective Brooks wants someone inside Hale Freight. Hale wants a new driver. You start today.',
     intro: [
-      { dur: 5, title: ['Chapter Three', 'Old Friends'], cam: [[-26, -10, 6, 0, 1.6, 0.8], [-16, -8, 4, 0, 1.6, 0.8]], fov: 42, fade: 'in',
-        act: { teo: { at: [3.2, 2.6], face: 'danny', pose: 'idle' }, danny: { at: [1, 2.1], face: 'teo' } } },
-      { cam: [[0.6, -1.3, 1.55, 3.2, 2.6, 1.55], [0.8, -1.2, 1.55, 3.2, 2.6, 1.55]], fov: 30, act: { teo: { pose: 'talk' } },
-        lines: [['teo', 'Nine years I’ve been rebuilding her. Never had a reason to open her up.'], ['danny', 'You don’t want me racing for Hale.'], ['teo', 'I don’t want you near Hale. But if you’re going anyway, go in something that won’t embarrass me.']] },
-      { cam: [[4.2, -1.1, 1.6, 1, 2.1, 1.6], [4.0, -1.2, 1.6, 1, 2.1, 1.6]], fov: 30, act: { teo: { pose: 'hunch' } },
-        lines: [['danny', 'What do you owe him, Teo?'], ['teo', '…Win the race, kid.']] }
+      { dur: 5.5, title: ['MIDNIGHT METRO', 'Chapter Four · First Day'], cam: [[-26, -5, 6.5, 2, 14, 3], [-18, -2, 4.4, 2, 14, 3]], fov: 44, fade: 'in',
+        car: { bcar: { ti: 'sedan', col: 0x2a2d33, at: [-70, -2.4], to: [7, 11.4] } },
+        act: { teo: { at: [-3.2, 14.2], face: [7, 11.4], pose: 'arms' }, danny: { at: [-1.4, 13.2], face: [7, 11.4] } } },
+      { act: { brooks: { at: [7.4, 13.4], to: [1.8, 13.6], face: 'danny' }, danny: { face: 'brooks' }, teo: { face: 'brooks' } },
+        lines: [['brooks', 'Danny Vance? Detective Imani Brooks, Highway Patrol.'], ['danny', 'I didn’t do it. Whatever it is.'], ['brooks', 'I know. Teo called me about the silver sedan. It’s the ninth stolen car we’ve traced to Hale Freight this year.']] },
+      { act: { brooks: { pose: 'talk' } },
+        lines: [['brooks', 'Hale is hiring drivers. You’re a driver. Get hired, and get me photos of where those cars go.'], ['danny', 'And if I say no?'], ['brooks', 'Then Hale gets this yard. And Rosa’s diner is next. He has been buying up her debts.'], ['danny', 'She never told me.'], ['teo', 'She never tells anybody anything.'], ['danny', 'Fine. One job.']] },
+      { dur: 2.4, cam: [[-30, -8, 8, 2, 14, 4], [-33, -10, 10, 2, 14, 4]], fov: 44, fixed: true, fade: 'out' }
     ],
-    steps: [{ t: 'job', job: 'race', tier: { n: 'Jules', rivals: 2, kmh: 214, prize: 0, fee: 0, cars: ['supercar', 'sports', 'muscle'] }, win: true, label: 'Beat Jules to the finish',
-      say: [['jules', 'Still lift on the straights, Danny?'], ['danny', 'Still talk too much in the corners?']] }],
+    steps: [{ t: 'goto', at: 'freight', par: 420, label: 'Drive to Hale Freight at the harbor',
+      say: [['brooks', 'Hale Freight is on Route 1, right before the Harbor Bridge. You can’t miss the crane.'], ['danny', 'What do I say when he asks why I want the job?'], ['brooks', 'The truth. You need money. Everybody believes that.'], ['brooks', 'And Danny? Hale has one driver he trusts more than the rest. Be careful around that one.'], ['danny', 'Careful. Got it.']] },
+      { t: 'scene', at: 'freight', label: 'Hale Freight', shots: [
+        { dur: 5, cam: [[-34, -8, 9, 4, 16, 5], [-25, -5, 6.5, 2, 16, 4]], fov: 44, fade: 'in',
+          act: { hale: { at: [3, 15.6], face: 'danny', pose: 'idle' }, thug: { at: [9.4, 17.0], face: 'danny', pose: 'arms' }, danny: { at: [-6, 11.8], to: [0.4, 14.2] } } },
+        { act: { hale: { pose: 'talk' }, danny: { face: 'hale' } },
+          lines: [['hale', 'You must be Vance. Teo’s new driver. Vincent Hale.'], ['hale', 'They say you were the best getaway driver this city ever had.'], ['danny', 'Were. Now I deliver lunch.'], ['hale', 'Then deliver something for me. One truck, one address, no questions. It pays better than lunch.']] },
+        { act: { jules: { at: [4.2, 18.0], to: [2.2, 15.0], face: 'danny' }, hale: { pose: 'idle' } },
+          lines: [['jules', 'He doesn’t ask questions, Vincent. Trust me.'], ['danny', 'Jules.'], ['jules', 'Four years. You look good, Danny.'], ['danny', 'You look like somebody who drove away.'], ['hale', 'Old friends! Wonderful. Jules, show him the route.']] },
+        { dur: 2.6, cam: [[-30, -8, 9, 4, 16, 6], [-34, -10, 11, 4, 16, 7]], fov: 44, fixed: true, fade: 'out' }
+      ] },
+      { t: 'job', job: 'courier', tier: { n: 'Hale’s delivery', dist: 4200, pace: 28, pay: 0 }, label: 'Deliver Hale’s cargo on time',
+      say: [['jules', 'The drop is across the bridge. Don’t open the back.'], ['danny', 'What’s in the back, Jules?'], ['jules', 'Freight, Danny. It says so on the truck.']] },
+      { t: 'multi', stops: [500, 650, 500], names: ['photo: the car carrier', 'photo: the loading bay', 'photo: the license plates'], time: 140, label: 'Take photos for Brooks on the way back',
+      say: [['brooks', 'One photo at every stop. Don’t stay long.']] }],
     outro: [
-      { cam: [[-10, -6, 2.0, 5, 2.2, 1.3], [-7, -5.4, 1.8, 5, 2.2, 1.3]], fov: 38, fade: 'in',
-        car: { hcar: { ti: 'sedan', col: 0x111317, at: [-30, 1.6], to: [9.5, 1.6] } },
-        act: { danny: { at: [2, 2.0], face: 'hale' }, jules: { at: [5.5, 3.2], face: 'danny', pose: 'arms' }, hale: { at: [7.6, 2.5], face: 'danny', pose: 'idle' } },
-        lines: [['hale', 'Mr. Vance. Vincent Hale. I own the freight company, the depot, and as of last spring, a good part of this county’s debt.'], ['danny', 'Including Teo’s.']] },
-      { cam: [[3.6, -1.0, 1.66, 7.6, 2.5, 1.7], [3.8, -0.9, 1.66, 7.6, 2.5, 1.7]], fov: 28, act: { hale: { pose: 'talk' } },
-        lines: [['hale', 'Sixty thousand dollars. A tow yard that stopped paying, and a man too proud to tell anyone. Then a second loan against a diner he doesn’t own, co-signed in your sister’s name.'], ['danny', 'Rosa doesn’t know.'], ['hale', 'Rosa signs what Teo puts in front of her. That is what trust is.']] },
-      { cam: [[6, -1.2, 1.6, 2, 2.0, 1.6], [5.8, -1.3, 1.6, 2, 2.0, 1.6]], fov: 30, act: { hale: { pose: 'idle' }, jules: { pose: 'idle' } },
-        lines: [['hale', 'Drive for me, and the debt gets smaller. Refuse, and I collect the diner.'], ['jules', 'Take the deal, Danny.'], ['danny', 'I’ll think about it.'], ['hale', 'Think fast. Interest doesn’t sleep.']] }
+      { dur: 4.5, cam: [[-22, -8, 4, 4, 2.2, 1], [-16, -6, 3.4, 4, 2.2, 1]], fov: 42, fade: 'in',
+        car: { bcar: { ti: 'sedan', col: 0x2a2d33, at: [-60, -2.4], to: [9, 1.6] } },
+        act: { danny: { at: [-3, 2.4], face: [9, 1.6], pose: 'idle' } } },
+      { act: { brooks: { at: [7.4, 2.8], to: [-0.6, 2.8], face: 'danny', pose: 'phone' }, danny: { face: 'brooks' } },
+        lines: [['brooks', 'Let’s see them.'], ['brooks', 'Car carrier, loading bay, license plates. Good work, Vance.'], ['brooks', 'Wait. Who is this, next to the truck?']] },
+      { act: { brooks: { pose: 'idle' } },
+        lines: [['danny', 'Jules. My old partner. The one who drove away.'], ['brooks', 'Jules works for Hale. That changes things.'], ['danny', 'Yeah. It does.']] },
+      { dur: 5.5, title: ['TO BE CONTINUED', 'Chapter Five · Tail Lights is coming soon'], cam: [[-30, -26, 22, 4, 1.6, 0.6], [-36, -32, 26, 4, 1.6, 0.6]], fov: 40, fade: 'out' }
     ] },
-  { id: 'c3', n: 'Four', title: 'Collateral', time: 'day', car: ['muscle', 0x1f3a66], pay: 3000,
-    blurb: 'Hale sends a message to Rosa’s diner. You answer it.',
-    intro: [
-      { dur: 4.5, title: ['Chapter Four', 'Collateral'], cam: [[-22, -9, 5, 3, 2.6, 0.6], [-14, -7, 3.4, 3, 2.6, 0.6]], fov: 42, fade: 'in',
-        act: { rosa: { at: [3, 2.8], face: [3, -2], pose: 'hunch' }, danny: { at: [0.5, 2.0], to: [1.8, 2.1], face: 'rosa' } } },
-      { cam: [[1.0, -1.1, 1.5, 3, 2.8, 1.45], [1.2, -1.0, 1.5, 3, 2.8, 1.45]], fov: 30, act: { rosa: { pose: 'talk', face: 'danny' } },
-        lines: [['rosa', 'Two men. Baseball bats. They didn’t take a cent. They just broke everything.'], ['rosa', 'One of them said, tell your brother the interest is due. What interest, Danny?']] },
-      { cam: [[4.4, -1.0, 1.6, 1.8, 2.1, 1.6], [4.2, -1.1, 1.6, 1.8, 2.1, 1.6]], fov: 30, act: { rosa: { pose: 'idle' } },
-        lines: [['danny', 'Which way did they go?'], ['rosa', 'Don’t you dare. That’s how it starts, every time.'], ['danny', 'Which way, Rosa.'], ['rosa', '…North. Two minutes ago.']] }
-    ],
-    steps: [{ t: 'job', job: 'takedown', tier: { n: 'Hale’s crew', kmh: 172, pay: 0 }, label: 'Run down the car that wrecked the diner',
-      say: [['danny', 'Teo. Pick up.'], ['teo', 'Kid, I heard. I’m sorry. I’m so sorry.'], ['danny', 'Sorry doesn’t fix a window.']] }],
-    outro: [
-      { cam: [[-14, -7, 2.4, 5, 2, 1.2], [-11, -6, 2.1, 5, 2, 1.2]], fov: 40, fade: 'in',
-        car: { bcar: { ti: 'police', col: 0x23262c, at: [-40, 1.6], to: [9, 1.6], cop: true } },
-        act: { danny: { at: [3, 1.8], face: 'brooks' }, brooks: { at: [-20, 2.6], to: [6.2, 2.6], face: 'danny' } },
-        lines: [['brooks', 'That was a felony in front of about forty witnesses. Imani Brooks, Highway Patrol.'], ['danny', 'They smashed up my sister’s diner.']] },
-      { cam: [[3.4, -1.0, 1.6, 6.2, 2.6, 1.6], [3.6, -0.9, 1.6, 6.2, 2.6, 1.6]], fov: 30, act: { brooks: { pose: 'talk' } },
-        lines: [['brooks', 'I know. They work for Vincent Hale. So, I suspect, will you. Soon.'], ['brooks', 'Your choice. I write this up and your parole is gone by Friday. Or you take Hale’s work, and you tell me everything.']] },
-      { cam: [[6.6, -1.1, 1.62, 3, 1.8, 1.6], [6.4, -1.2, 1.62, 3, 1.8, 1.6]], fov: 30, act: { brooks: { pose: 'arms' } },
-        lines: [['danny', 'You want me to inform on the most dangerous man in the county.'], ['brooks', 'I want you to stop being his collateral. Six years I’ve been after him. Every witness moves away or stops talking.'], ['danny', 'And what happens to them?'], ['brooks', '…Help me make sure it doesn’t happen to you.']] }
-    ] },
-  { id: 'c4', n: 'Five', title: 'The Ledger', time: 'night', car: ['sedan', 0x22252b], pay: 12000, police: true,
-    blurb: 'Your first real job for Hale. And a look at the book he keeps.',
-    intro: [
-      { dur: 4.5, title: ['Chapter Five', 'The Ledger'], cam: [[-20, -9, 4.5, 2, 2, 0.8], [-12, -7, 3, 2, 2, 0.8]], fov: 42, fade: 'in',
-        act: { jules: { at: [3.6, 2.4], face: 'danny', pose: 'talk' }, danny: { at: [1.2, 2.0], face: 'jules' } } },
-      { cam: [[0.9, -1.1, 1.6, 3.6, 2.4, 1.6], [1.1, -1.0, 1.6, 3.6, 2.4, 1.6]], fov: 30,
-        lines: [['jules', 'Armored courier, three guys, cash for a man Hale doesn’t like. We take the bag at the rest stop.'], ['danny', 'You said driving. Nobody said robbery.'], ['jules', 'Driving is robbery, Danny. It’s just the fast part.']] },
-      { cam: [[4.6, -1.0, 1.6, 1.2, 2.0, 1.6], [4.4, -1.1, 1.6, 1.2, 2.0, 1.6]], fov: 30,
-        lines: [['jules', 'Pick up the crew, lose the cops, get to Hale’s safehouse. He’ll be there with the book.'], ['danny', 'The book?'], ['jules', 'Hale writes everything down. Every bribe, every car, every cop. Says computers snitch.']] }
-    ],
-    steps: [{ t: 'tail', dist: 2100, kmh: 98, ti: 'van', col: 0xc9ced6, label: 'Tail the armored van to the rest stop',
-      say: [['jules', 'Hang back. Armored guys check their mirrors for a living.'], ['danny', 'So do I.'], ['jules', 'Rest stop’s coming up. When they pull in, so do we.']] },
-      { t: 'job', job: 'getaway', tier: { n: 'Courier bag', heat: 3, dist: 5600, pay: 0 }, label: 'Pick up the crew, lose the police, reach the safehouse',
-      say: [['brooks', 'I’m hearing a robbery call on Route 1. Tell me that isn’t you.'], ['danny', 'You told me to work for him.'], ['brooks', 'I told you to be careful.']] }],
-    outro: [
-      { cam: [[-9, -6, 2.0, 4, 2.2, 1.3], [-7, -5.2, 1.8, 4, 2.2, 1.3]], fov: 40, fade: 'in',
-        car: { hcar: { ti: 'sedan', col: 0x111317, at: [10, 1.6] } },
-        act: { hale: { at: [6, 2.7], face: 'danny', pose: 'talk' }, danny: { at: [2.4, 2.0], face: 'hale' }, jules: { at: [3.8, 3.6], face: 'hale', pose: 'arms' } },
-        lines: [['hale', 'Clean. Quiet. Twelve thousand off Teo’s account, and your share.'], ['hale', 'You’re what Jules used to be. Before he got comfortable.']] },
-      { cam: [[1.2, -1.2, 1.5, 3.8, 3.6, 1.55], [1.4, -1.1, 1.5, 3.8, 3.6, 1.55]], fov: 30,
-        act: { hale: { to: [14, 3.2], pose: 'phone' }, danny: { pose: 'phone' }, jules: { face: 'danny', pose: 'idle' } },
-        lines: [['', '(Hale steps away to take a call. Danny photographs the open ledger.)'], ['jules', '…Put the phone away, Danny.'], ['danny', 'Jules—']] },
-      { cam: [[5.4, -1.0, 1.62, 2.4, 2.0, 1.6], [5.2, -1.1, 1.62, 2.4, 2.0, 1.6]], fov: 30, act: { danny: { pose: 'idle' } },
-        lines: [['jules', 'I didn’t see anything. But if he does, I can’t help you twice.'], ['danny', 'You didn’t help me the first time.']] }
-    ] },
-  { id: 'c5', n: 'Six', title: 'Wire', time: 'day', car: ['coupe', 0x8a8f99], pay: 6000,
-    blurb: 'Brooks needs the ledger on paper, across the county line, before Hale’s people find out.',
-    intro: [
-      { dur: 4.5, title: ['Chapter Six', 'Wire'], cam: [[-22, -9, 5, 3, 2.4, 0.8], [-14, -7, 3.4, 3, 2.4, 0.8]], fov: 42, fade: 'in',
-        car: { bcar: { ti: 'police', col: 0x23262c, at: [9, 1.6], cop: false } },
-        act: { brooks: { at: [4.6, 2.6], face: 'danny', pose: 'arms' }, danny: { at: [1.6, 2.0], face: 'brooks' } } },
-      { cam: [[1.4, -1.1, 1.6, 4.6, 2.6, 1.6], [1.6, -1.0, 1.6, 4.6, 2.6, 1.6]], fov: 30, act: { brooks: { pose: 'talk' } },
-        lines: [['brooks', 'Send me those photos and they disappear off a server within the hour. Hale owns somebody at headquarters.'], ['brooks', 'Paper. My people at the county line, before the shift changes. You have a clock.']] },
-      { cam: [[5.2, -1.0, 1.6, 1.6, 2.0, 1.6], [5.0, -1.1, 1.6, 1.6, 2.0, 1.6]], fov: 30, act: { brooks: { pose: 'idle' } },
-        lines: [['danny', 'And if Hale’s men see me?'], ['brooks', 'Then drive like you used to.']] }
-    ],
-    steps: [{ t: 'multi', stops: [900, 1000], names: ['the print shop', 'the copy center'], time: 130, label: 'Collect the ledger copies',
-      say: [['brooks', 'Two shops. One copy each. Nobody makes three of anything that Hale might hear about.'], ['danny', 'You really don’t trust anybody.'], ['brooks', 'I trust paper.']] },
-      { t: 'job', job: 'courier', tier: { n: 'Ledger run', dist: 6200, pace: 33, pay: 0 }, label: 'Get the copies to the county line',
-      say: [['teo', 'Danny. Rosa found the loan papers. She knows. She won’t talk to me.'], ['danny', 'I’m fixing it, Teo.'], ['teo', 'That’s what scares me.']] }],
-    outro: [
-      { cam: [[-8, -5.6, 1.9, 4, 2.4, 1.3], [-6, -5, 1.8, 4, 2.4, 1.3]], fov: 40, fade: 'in',
-        car: { bcar: { ti: 'police', col: 0x23262c, at: [9, 1.6] } },
-        act: { brooks: { at: [5, 2.6], face: [5, -3], pose: 'phone' }, danny: { at: [2.2, 2.0], face: 'brooks' } },
-        lines: [['brooks', 'Chief Garrity. Two county judges. Half the harbor police.'], ['brooks', 'Six years, and it was all written down.']] },
-      { cam: [[2.0, -1.1, 1.6, 5, 2.6, 1.6], [2.2, -1.0, 1.6, 5, 2.6, 1.6]], fov: 30, act: { brooks: { pose: 'talk', face: 'danny' } },
-        lines: [['brooks', 'It’s not enough. A ledger is a story. I need Hale with the money and the cars, on the night of a shipment.'], ['danny', 'When?'], ['brooks', 'That’s what you’re going to find out.']] },
-      { cam: [[5.6, -1.0, 1.62, 2.2, 2.0, 1.6], [5.4, -1.1, 1.62, 2.2, 2.0, 1.6]], fov: 30, act: { danny: { pose: 'phone' }, brooks: { pose: 'idle' } },
-        lines: [['danny', 'Rosa?'], ['rosa', 'They took Teo. A van, off the yard, Danny, they just took him—']] }
-    ] },
-  { id: 'c6', n: 'Seven', title: 'Betrayal', time: 'dusk', car: ['muscle', 0x1f3a66], pay: 8000,
-    blurb: 'Hale knows. Teo is in the back of a van, and Jules finally tells the truth.',
-    intro: [
-      { dur: 4.5, title: ['Chapter Seven', 'Betrayal'], cam: [[-22, -9, 5, 3, 2.4, 0.8], [-14, -7, 3.4, 3, 2.4, 0.8]], fov: 42, fade: 'in',
-        car: { jcar: { ti: 'supercar', col: 0xff6a1a, at: [-30, 1.6], to: [9, 1.6] } },
-        act: { danny: { at: [2, 2.0], face: 'jules' }, jules: { at: [-14, 2.8], to: [5, 2.6], face: 'danny' } } },
-      { cam: [[1.5, -1.1, 1.6, 5, 2.6, 1.6], [1.7, -1.0, 1.6, 5, 2.6, 1.6]], fov: 30, act: { jules: { pose: 'talk' } },
-        lines: [['jules', 'Hale knows about the photos. Garrity tipped him an hour ago.'], ['danny', 'Where’s Teo?'], ['jules', 'In a van headed for the harbor. They make him sign the diner over. Then he disappears.']] },
-      { cam: [[5.6, -1.0, 1.6, 2, 2.0, 1.6], [5.4, -1.1, 1.6, 2, 2.0, 1.6]], fov: 30, act: { jules: { pose: 'hunch' } },
-        lines: [['danny', 'Why are you telling me this?'], ['jules', 'Because four years ago Hale paid me to leave you in that ditch. He needed you off the road and me on his payroll.'], ['jules', 'Every day since, I’ve been his. Today I’m not.']] }
-    ],
-    steps: [{ t: 'tail', dist: 1500, kmh: 112, ti: 'van', col: 0x2a2d33, label: 'Find the gray van and stay on it',
-      say: [['jules', 'Gray van, harbor plates. Don’t spook them. They’ll take it out on Teo.'], ['danny', 'How far to the harbor?'], ['jules', 'Not far enough. Stay on them.']] },
-      { t: 'job', job: 'takedown', tier: { n: 'The van', kmh: 186, pay: 0 }, label: 'They saw you. Stop the car carrying Teo',
-      say: [['jules', 'They’re two clicks up. Don’t hit it too hard, Teo’s in the back.'], ['danny', 'No promises.']] }],
-    outro: [
-      { cam: [[-8, -5.6, 1.6, 3, 2.6, 0.8], [-6, -5, 1.5, 3, 2.6, 0.8]], fov: 40, fade: 'in',
-        car: { jcar: { ti: 'supercar', col: 0xff6a1a, at: [11, 1.6] } },
-        act: { teo: { at: [3, 2.9], face: 'danny', pose: 'hunch' }, danny: { at: [1, 1.9], face: 'teo' }, jules: { at: [6, 2.4], face: 'teo', pose: 'arms' } },
-        lines: [['teo', 'Kid… I’m sorry. The yard was going under. I borrowed from the only man who’d lend, and I thought I could pay it back before anybody knew.'], ['danny', 'You kept the lights on at the diner. You just picked the wrong bank.']] },
-      { cam: [[0.6, -1.2, 1.5, 3, 2.9, 1.45], [0.8, -1.1, 1.5, 3, 2.9, 1.45]], fov: 30, act: { teo: { pose: 'talk' } },
-        lines: [['teo', 'He’s moving everything tomorrow night. The cars, the cash. Two million. A ship out of the harbor.'], ['jules', 'He’ll be there himself. He never trusts anybody with the money.']] },
-      { cam: [[4.6, -1.0, 1.62, 1, 1.9, 1.6], [4.4, -1.1, 1.62, 1, 1.9, 1.6]], fov: 30, act: { teo: { pose: 'hunch' }, danny: { face: 'jules' } },
-        lines: [['danny', 'Then that’s where we end it.']] }
-    ] },
-  { id: 'c7', n: 'Eight', title: 'Last Exit', time: 'night', car: ['@hyper', 0x16181c], pay: 250000, police: true, finale: true,
-    blurb: 'Hale’s last shipment. Two million in the lead car. One way out.',
-    intro: [
-      { dur: 5, title: ['Chapter Eight', 'Last Exit'], cam: [[-28, -11, 7, 4, 2.2, 0.6], [-16, -8, 4, 4, 2.2, 0.6]], fov: 42, fade: 'in',
-        car: { bcar: { ti: 'police', col: 0x23262c, at: [12, 1.6] } },
-        act: { brooks: { at: [6.4, 2.6], face: 'danny', pose: 'arms' }, jules: { at: [4.2, 3.4], face: 'brooks', pose: 'idle' }, danny: { at: [2.4, 1.9], face: 'brooks' } } },
-      { cam: [[2.6, -1.2, 1.6, 6.4, 2.6, 1.6], [2.8, -1.1, 1.6, 6.4, 2.6, 1.6]], fov: 30, act: { brooks: { pose: 'talk' } },
-        lines: [['brooks', 'My team takes the ship at the bridge. You two take the lead car before it goes aboard. The money’s in it.'], ['brooks', 'When you run, every cop Hale owns will be on you. The honest ones will be with me.']] },
-      { cam: [[7, -1.4, 1.6, 3.3, 2.7, 1.6], [6.6, -1.5, 1.6, 3.3, 2.7, 1.6]], fov: 32, act: { brooks: { pose: 'idle' }, jules: { face: 'danny', pose: 'talk' } },
-        lines: [['jules', 'Like old times.'], ['danny', 'Old times put me in prison.'], ['jules', 'Then let’s have some new ones.']] }
-    ],
-    steps: [{ t: 'job', job: 'getaway', tier: { n: 'The shipment', heat: 4, dist: 7400, pay: 0 }, label: 'Take Hale’s money car and lose everyone',
-      say: [['hale', 'Danny. You think a detective and a deadbeat can take what I built?'], ['danny', 'I think you wrote it all down for us.'], ['hale', 'Bring the car back and Rosa keeps her diner. Last offer.'], ['danny', 'Rosa already said no. She just doesn’t know it yet.'], ['brooks', 'Ship’s secured. Hale ran for the bridge and didn’t make it. Bring it home, Vance.']] }],
-    outro: [
-      { cam: [[-12, -7, 2.4, 5, 2.2, 1.1], [-9, -6, 2.0, 5, 2.2, 1.1]], fov: 38, fade: 'in',
-        car: { bcar: { ti: 'police', col: 0x23262c, at: [12, 1.6], cop: true }, b2: { ti: 'police', col: 0x23262c, at: [-6, 1.4], cop: true } },
-        act: { hale: { at: [6.8, 2.6], face: 'brooks', pose: 'handsup' }, brooks: { at: [4.4, 2.4], face: 'hale', pose: 'arms' }, danny: { at: [0.5, 1.8], face: 'hale' }, jules: { at: [-1.4, 2.8], face: 'hale', pose: 'idle' } },
-        lines: [['hale', 'You’ll never hold a man like me, Detective.'], ['brooks', 'I don’t have to hold you. I just have to read your handwriting to a jury.']] },
-      { cam: [[1.6, -1.6, 1.6, -1.4, 2.8, 1.55], [1.4, -1.7, 1.6, -1.4, 2.8, 1.55]], fov: 32,
-        act: { hale: { to: [11, 2.2], pose: 'handsup' }, jules: { to: [3.0, 2.6], face: 'brooks', pose: 'handsup' } },
-        lines: [['jules', 'I’m the one who drove away the night Danny went down. Write it in.'], ['brooks', 'You know what that costs you.'], ['jules', 'Less than it cost him.']] },
-      { cam: [[5.6, -1.1, 1.6, 2.4, 2.4, 1.6], [5.4, -1.2, 1.6, 2.4, 2.4, 1.6]], fov: 30, act: { jules: { face: 'danny', pose: 'idle' }, danny: { to: [1.8, 2.0], face: 'jules' } },
-        lines: [['jules', 'Tell Rosa I’m sorry. About the diner. About… all of it.'], ['danny', 'Tell her yourself. Visiting hours are Sundays. I know the schedule.']], fade: 'out' },
-      { dur: 3.2, time: 'day', title: ['', 'Three weeks later'], cam: [[-30, -12, 8, 4, 2.4, 0.8], [-22, -10, 6, 4, 2.4, 0.8]], fov: 44, fade: 'in',
-        car: { bcar: { hide: true }, b2: { hide: true }, tow: { ti: 'pickup', col: 0xd9c24a, at: [12, 1.6] } },
-        act: { hale: { hide: true }, brooks: { hide: true }, jules: { hide: true }, rosa: { at: [4.4, 2.8], face: 'danny', pose: 'idle' }, teo: { at: [7, 2.6], face: 'rosa', pose: 'hips' }, danny: { at: [1.6, 2.0], face: 'rosa' } } },
-      { cam: [[1.2, -1.3, 1.55, 4.4, 2.8, 1.5], [1.4, -1.2, 1.55, 4.4, 2.8, 1.5]], fov: 30, act: { rosa: { pose: 'talk' } },
-        lines: [['rosa', 'New window. New sign. Teo’s paying me back one oil change at a time.'], ['teo', 'Two oil changes. I’m generous.'], ['rosa', 'And you? What happens to you now?']] },
-      { cam: [[5, -1.0, 1.6, 1.6, 2.0, 1.6], [4.8, -1.1, 1.6, 1.6, 2.0, 1.6]], fov: 30, act: { rosa: { pose: 'arms' } },
-        lines: [['danny', 'Brooks says the county owes me a clean record. And nobody ever counted what was in that trunk.'], ['rosa', 'Danny.'], ['danny', 'The diner’s paid off. The rest, I’ll figure out.']] },
-      { dur: 9, time: 'dusk', cam: [[-6, -4, 1.4, 2, 1.6, 1.0], [-30, -26, 22, 4, 1.6, 0.6]], fov: 40,
-        act: { rosa: { hide: true }, teo: { hide: true }, danny: { at: [2.2, 3.2], face: [60, -40], pose: 'idle' } }, car: { tow: { hide: true } },
-        lines: [['danny', 'Everybody on this road is running from something.'], ['danny', 'Some of us finally found the exit.']] },
-      { dur: 5.5, title: ['LAST EXIT', 'Story complete · your story cash carries over to Online'], cam: [[-30, -26, 22, 4, 1.6, 0.6], [-36, -32, 26, 4, 1.6, 0.6]], fov: 40, fade: 'out' }
-    ] },
-  { id: 'c8', n: 'Nine', title: 'Final Boarding', time: 'day', car: ['police', 0x23262c], pay: 40000, police: true, epilogue: true,
-    blurb: 'Verdict day. Hale slips his escort on the way to court and runs for the airport. One more drive.',
-    intro: [
-      { dur: 5, title: ['Chapter Nine', 'Final Boarding'], cam: [[-26, -10, 6.5, 4, 2.2, 0.6], [-15, -7.5, 3.8, 4, 2.2, 0.6]], fov: 42, fade: 'in',
-        car: { bcar: { ti: 'police', col: 0x23262c, at: [12, 1.6] } },
-        act: { brooks: { at: [6.2, 2.6], face: 'danny', pose: 'hips' }, danny: { at: [2.4, 1.9], face: 'brooks' } } },
-      { cam: [[2.6, -1.2, 1.6, 6.2, 2.6, 1.6], [2.8, -1.1, 1.6, 6.2, 2.6, 1.6]], fov: 30, act: { brooks: { pose: 'talk' } },
-        lines: [['brooks', 'The witness held up. Six hours on the stand. The jury comes back this morning.'], ['danny', 'So why do you look like you swallowed a parking ticket?'], ['brooks', 'Because the van bringing Hale to court just stopped answering the radio.']] },
-      { cam: [[7, -1.4, 1.6, 2.4, 2.4, 1.6], [6.6, -1.5, 1.6, 2.4, 2.4, 1.6]], fov: 32, act: { brooks: { pose: 'arms' } },
-        lines: [['brooks', 'His last loyal driver swapped cars with the transfer van. Hale has a private jet waiting at Leeward Airport.'], ['danny', 'And you want me, specifically.'], ['brooks', 'I want the fastest driver in this county on my side for one more morning. Take my spare car. Lights work.']] }
-    ],
-    steps: [
-      { t: 'goto', dist: 1900, time: 80, label: 'Catch up to Brooks’ units at the bridge', late: 'Hale got across the bridge before you arrived.',
-        say: [['brooks', 'All units, the old bridge. Vance is coming in hot, let him through.'], ['danny', 'They know I’m one of the good guys now?'], ['brooks', 'They know you’re in my car. Close enough.']] },
-      { t: 'job', job: 'takedown', tier: { n: 'Hale’s getaway car', kmh: 205, pay: 0 }, label: 'Stop Hale’s car before it reaches the airport',
-        say: [['hale', 'Danny Vance. Every time I look in a mirror, there you are.'], ['danny', 'Funny. I spent four years looking at a wall because of you.'], ['brooks', 'The jet’s engines are running. Do not let him reach that runway.'], ['hale', 'I’ll be sipping coffee over the ocean by lunch.'], ['danny', 'Coffee’s free in county lockup too. I hear it’s terrible.']] },
-      { t: 'goto', dist: 1200, label: 'Bring Hale to Brooks’ roadblock',
-        say: [['hale', 'You know they’ll make you a hero for this. You’ll hate it.'], ['danny', 'Yeah. That part I’m dreading.']] }
-    ],
-    outro: [
-      { cam: [[-12, -7, 2.4, 5, 2.2, 1.1], [-9, -6, 2.0, 5, 2.2, 1.1]], fov: 38, fade: 'in',
-        car: { bcar: { ti: 'police', col: 0x23262c, at: [12, 1.6], cop: true }, b2: { ti: 'police', col: 0x23262c, at: [-6, 1.4], cop: true } },
-        act: { hale: { at: [6.8, 2.6], face: 'danny', pose: 'handsup' }, brooks: { at: [4.4, 2.4], face: 'hale', pose: 'arms' }, danny: { at: [0.6, 1.8], face: 'hale' } },
-        lines: [['hale', 'I had a window seat, you know.'], ['brooks', 'You’ll still have one. It just has bars on it.']] },
-      { cam: [[1.6, -1.4, 1.6, 4.4, 2.6, 1.55], [1.8, -1.3, 1.6, 4.4, 2.6, 1.55]], fov: 30,
-        act: { hale: { to: [12, 2.2], pose: 'handsup' }, brooks: { face: 'danny', pose: 'talk' }, danny: { face: 'brooks' } },
-        lines: [['brooks', 'Jury came back while you were driving. Guilty on every count.'], ['danny', 'Every count?'], ['brooks', 'Every single one. The witness, the ledger, and a very fast tow-truck driver.']], fade: 'out' },
-      { dur: 3, time: 'dusk', title: ['', 'That evening'], cam: [[-30, -12, 8, 4, 2.4, 0.8], [-22, -10, 6, 4, 2.4, 0.8]], fov: 44, fade: 'in',
-        car: { bcar: { hide: true }, b2: { hide: true }, tow: { ti: 'pickup', col: 0xd9c24a, at: [12, 1.6] } },
-        act: { hale: { hide: true }, brooks: { hide: true }, rosa: { at: [4.4, 2.8], face: 'danny', pose: 'idle' }, teo: { at: [7, 2.6], face: 'rosa', pose: 'hips' }, nico: { at: [5.6, 3.6], face: 'danny', pose: 'idle' }, danny: { at: [1.6, 2.0], face: 'rosa' } } },
-      { cam: [[1.2, -1.3, 1.55, 4.4, 2.8, 1.5], [1.4, -1.2, 1.55, 4.4, 2.8, 1.5]], fov: 30, act: { rosa: { pose: 'talk' } },
-        lines: [['rosa', 'You’re on the six o’clock news. They called you “a local hero.”'], ['nico', 'I sent them my speed camera footage. You’re welcome.'], ['danny', 'Nico.']] },
-      { cam: [[5, -1.0, 1.6, 1.6, 2.0, 1.6], [4.8, -1.1, 1.6, 1.6, 2.0, 1.6]], fov: 30, act: { rosa: { pose: 'arms' }, teo: { pose: 'talk' } },
-        lines: [['teo', 'Brooks called. Says the county needs a driver who knows every road. Pays honest.'], ['danny', 'Honest. Huh.'], ['rosa', 'Try it. You might like it.']] },
-      { dur: 5.5, title: ['FINAL BOARDING', 'The road is yours · free roam and Online are open'], cam: [[-30, -26, 22, 4, 1.6, 0.6], [-36, -32, 26, 4, 1.6, 0.6]], fov: 40, fade: 'out' }
-    ] }
+
+  { id: 'c4', n: 'Five', title: 'Tail Lights', soon: true, blurb: 'Follow Hale’s car carrier without being seen, and find out where the stolen cars go.' },
+  { id: 'c5', n: 'Six', title: 'Roadblock', soon: true, blurb: 'A runaway carrier spills its load on the highway. Box it in with Teo’s tow trucks.' },
+  { id: 'c6', n: 'Seven', title: 'Wheels Up', soon: true, blurb: 'Your first story flight, and a race down the runway after a taxiing cargo plane.' },
+  { id: 'c7', n: 'Eight', title: 'Framed', soon: true, blurb: 'Hale plants stolen cars in Teo’s yard and the police raid it.' },
+  { id: 'c8', n: 'Nine', title: 'Old Friends', soon: true, blurb: 'A street race against Jules, and the truth about four years ago.' },
+  { id: 'c9', n: 'Ten', title: 'The Board', soon: true, blurb: 'Plan the big job in Rosa’s back room: sneaky or speedy, and who drives with you.' },
+  { id: 'c10', n: 'Eleven', title: 'Prep A', soon: true, blurb: 'The first job to get ready for the big one.' },
+  { id: 'c11', n: 'Twelve', title: 'Prep B', soon: true, blurb: 'The second job to get ready for the big one.' },
+  { id: 'c12', n: 'Thirteen', title: 'The Last Shipment', soon: true, blurb: 'Hale’s ledger and his stolen cars. Car, boat, plane: one way out.' },
+  { id: 'c13', n: 'Fourteen', title: 'Crossroads', soon: true, blurb: 'Brooks or Hale Freight. Danny decides what kind of city this is.' }
 ];
 
 /* ---------- cutscene director ---------- */
@@ -34093,9 +34240,9 @@ function cutClear() {
   for (k in CUT.cars) { var c = CUT.cars[k]; scene.remove(c.R.g); c.R.busy = false; }
   CUT.act = {}; CUT.cars = {};
 }
-function cutPlay(scene0, s0, cb) {
+function cutPlay(scene0, s0, cb, opt) {
   var C = CUT; cutClear();
-  C.on = true; C.sc = scene0; C.si = -1; C.cb = cb; C.s0 = s0; C.keyHold = 0;
+  C.on = true; C.sc = scene0; C.si = -1; C.cb = cb; C.s0 = s0; C.keyHold = 0; C.vmax = opt && opt.vmax || CUT_VMAX; C.pv = opt && opt.pv || 1.6;
   C.saved = { mirror: OPT.mirror, time: OPT.time, envName: env.name };
   OPT.mirror = false; RIFLE.down = false; for (var k in keys) keys[k] = false;
   storyClearTraffic(s0);
@@ -34313,11 +34460,31 @@ function storyResetLaw() {
   POL.state = 'clear'; POL.heat = 0; POL.cool = 20; POL.hp = 100; POL.frozen = false; POL.overT = 0; crimeResetAll(); hideEnd();
 }
 var CUT_PU = -8;                                            // where your own car waits in a scene: behind the people, out of their way
-function storyPutCar(s0, def, du) {                         // you, at the wheel of the chapter's car, parked on the shoulder
+function storyPutCar(s0, def, du, pv) {                         // you, at the wheel of the chapter's car, parked on the shoulder
   if (typeof dmgReset === 'function') dmgReset();                 // a mission starts with a clean car
   var ti = storyTi(def.car[0]); if (ti < 0) ti = storyTi('sedan');
   s0 += du || 0; CUT.pti = ti;
-  streamChunks(s0, 99); placeCar(s0, -(CD0 + 1.6), 0); cheatCar(ti, def.car[1]); placeCar(s0, -(CD0 + 1.6), 0); streamChunks(s0, 99);
+  var dd = -(CD0 + (pv || 1.6)); streamChunks(s0, 99); placeCar(s0, dd, 0); cheatCar(ti, def.car[1]); placeCar(s0, dd, 0); streamChunks(s0, 99);
+}
+
+/* ---------- where a scene plays: at a story place (world/story_places.js), or on a good stretch of highway near you ---------- */
+function storyWhere(at) {
+  if (at && typeof at === 'object') { var p0 = placeAt(at.place); return { s0: storyAnchor(p0 ? routeS(p0.s, -(at.back || 0)) : rd.s), opt: null, st: null }; }
+  var st = at && typeof placeAt === 'function' ? placeAt(at) : null;
+  if (st) return { s0: st.s, opt: { vmax: PLACE_VB - 0.7, pv: 9.5 }, st: st };
+  return { s0: storyAnchor(rd.s), opt: null, st: null };
+}
+function storyScene(shots, at, cb, putCar) {                 // fade out, set the scene, play it
+  var M = STORY.mis; if (!M) return;
+  var f = $('cutFade'); storySay(null);
+  if (typeof spEnd === 'function') spEnd(); if (JOB.on) jobClear(true); if (STORY.beam) STORY.beam.visible = false;
+  f.style.transition = 'opacity 0.6s ease'; f.style.opacity = '1'; $('cut').hidden = false;
+  setTimeout(function () {
+    if (!STORY.mis || STORY.mis !== M) { f.style.opacity = '0'; return; }
+    var w = storyWhere(at); storyResetLaw();
+    if (putCar !== false) storyPutCar(w.s0, M.carDef || M.def, CUT_PU, w.opt && w.opt.pv);
+    cutPlay(shots, w.s0, cb, w.opt);
+  }, 650);
 }
 
 /* ---------- running a chapter ---------- */
@@ -34330,7 +34497,7 @@ function storyBlock() {
 // a mission key: a chapter number, or a favor id ('f3') (gameplay/story_plus.js)
 function storyDef(k) { return typeof k === 'string' ? (typeof favDef === 'function' ? favDef(k) : null) : MIS[k]; }
 function storyStart(ci, skipIntro, from) {
-  var def = storyDef(ci); if (!def) return false;
+  var def = storyDef(ci); if (!def || def.soon) return false;
   if (typeof ci === 'string' && !favOpen(def)) { toast('Finish chapter ' + MIS[def.need].n + ' to unlock this favor', 'bad'); return false; }
   var why = storyBlock(); if (why) { toast(why, 'bad'); return false; }
   if (JOB.on) jobClear(true);
@@ -34338,13 +34505,13 @@ function storyStart(ci, skipIntro, from) {
   startDriving();
   storyResetLaw();
   if (def.police && !POL.on) applyOpt('police', 'on');
-  var s0 = storyAnchor(rd.s);
-  from = Math.max(0, Math.min(def.steps.length - 1, from | 0));
+  from = Math.max(0, Math.min(def.steps.length, from | 0));
+  var fst = def.steps[from], w = storyWhere(from ? (fst && fst.t === 'scene' ? fst.at : def.steps[from - 1].at || def.steps[from - 1].ckAt || def.at) : def.at), s0 = w.s0;
   STORY.mis = { ci: ci, def: def, fav: typeof ci === 'string', step: -1, phase: 'intro', res: null, t: 0, bust: false, s0: s0, time: 0, ck: from > 0 };
   setEnv(def.time || 'day');
-  storyPutCar(s0, def, CUT_PU);
-  if (skipIntro) { if (from) toast('Checkpoint · ' + def.steps[from].label, ''); storyStep(from); return true; }
-  cutPlay(def.intro, s0, function () { storyStep(0); });
+  storyPutCar(s0, def, CUT_PU, w.opt && w.opt.pv);
+  if (skipIntro) { if (from >= def.steps.length) { storyOutro(); return true; } if (from) toast('Checkpoint · ' + def.steps[from].label, ''); storyStep(from); return true; }
+  cutPlay(def.intro, s0, function () { storyStep(0); }, w.opt);
   return true;
 }
 function storyStep(i) {
@@ -34353,7 +34520,17 @@ function storyStep(i) {
   if (!st) { storyOutro(); return; }
   M.step = i; M.phase = 'play'; M.res = null; M.t = 0; M.bust = false;
   STORY.say = (st.say || []).slice(); STORY.sayT = 4; STORY.sayCur = null;
-  if (st.t === 'goto') {
+  M.place = null;
+  if (st.t === 'scene') {                                   // a cutscene in the middle of a chapter, at a place
+    M.phase = 'scene'; if (STORY.beam) STORY.beam.visible = false;
+    storyScene(st.shots, st.at, function () { if (STORY.mis === M) storyStepDone(); });
+    return;
+  }
+  if (st.t === 'goto' && st.at) {                          // drive to a story place, wherever it is
+    M.place = placeAt(st.at);
+    if (!M.place) { storyFail('This part of the story could not start here.'); return; }
+    M.navT = 0; storyNav(M, true);
+  } else if (st.t === 'goto') {
     M.sT = jobMain(routeS(rd.s, st.dist)); if (!STORY.beam) STORY.beam = jobMakeBeam(); jobPutBeam(STORY.beam, M.sT, 0x58e0a0);
   } else if (st.t === 'job') {
     var def = JOBDEF[st.job], tier = Object.assign({}, st.tier, { story: true });
@@ -34363,6 +34540,31 @@ function storyStep(i) {
   } else if (typeof spStart !== 'function' || !spStart(st, M)) { storyFail('This part of the story could not start here. Try again on the highway.'); return; }
   toast(storyHead(M) + ' · ' + st.label, 'good');
 }
+function storyNav(M, force) {
+  var P = M.place; if (!P) return;
+  var r = typeof navRoute === 'function' ? navRoute(rd.s, P.s) : null;
+  M.nav = r; M.sT = r && r.legs.length ? r.legs[0].sIn : P.s;
+  if (!STORY.beam) STORY.beam = jobMakeBeam();
+  jobPutBeam(STORY.beam, P.s, 0x58e0a0); var lw = stWorld(P, 0, -7, {}); STORY.beam.position.x = lw.x; STORY.beam.position.z = lw.z;
+}
+function storyNavTxt(M) {
+  var P = M.place, r = M.nav, nm = PLACE_NAME[P.place] || P.name;
+  if (!r) return nm + ' · ' + fmtDist(Math.hypot(P.cx - car.x, P.cz - car.z));
+  if (r.legs.length) { var L = r.legs[0], rel = jobDs(L.sIn, rd.s); if (!jobFar(rel) && rel >= 0) return 'Exit to ' + L.to.name + ' in ' + fmtDist(rel) + ' · ' + nm + ' ' + fmtDist(r.dist); }
+  return nm + ' · ' + fmtDist(r.dist);
+}
+function storySkipDrive() {                               // a long drive to a place can be skipped, like a taxi ride
+  var M = STORY.mis; if (!M || M.phase !== 'play' || !M.place || !M.skipOK || CUT.on) return false;
+  var P = M.place, f = $('cutFade'), d = M.nav ? M.nav.dist : 0;
+  M.phase = 'skip'; storySay(null); STORY.say.length = 0;
+  f.style.transition = 'opacity 0.5s ease'; f.style.opacity = '1'; $('cut').hidden = false;
+  setTimeout(function () {
+    if (STORY.mis !== M) { f.style.opacity = '0'; return; }
+    M.time += d / 38; storyPutCar(P.s, M.def, CUT_PU, 9.5);
+    setTimeout(function () { f.style.opacity = '0'; setTimeout(function () { if (!CUT.on) $('cut').hidden = true; }, 500); if (STORY.mis === M) { M.phase = 'play'; storyStepDone(); } }, 350);
+  }, 550);
+  return true;
+}
 function storyHead(M) { return M.fav ? 'Favor · ' + M.def.title : 'Chapter ' + M.def.n; }
 function storyOutro() {
   var M = STORY.mis; if (!M) return;
@@ -34371,13 +34573,7 @@ function storyOutro() {
   if (JOB.on) jobClear(true);
   if (STORY.beam) STORY.beam.visible = false;
   storySay(null);
-  var s0 = storyAnchor(rd.s), f = $('cutFade');
-  f.style.transition = 'opacity 0.6s ease'; f.style.opacity = '1'; $('cut').hidden = false;
-  setTimeout(function () {
-    if (!STORY.mis || STORY.mis !== M) { f.style.opacity = '0'; return; }
-    storyResetLaw(); storyPutCar(s0, M.def, CUT_PU);
-    cutPlay(M.def.outro, s0, function () { storyPass(); });
-  }, 650);
+  storyScene(M.def.outro, M.def.outAt, function () { storyPass(); });
 }
 function storyPass() {
   var M = STORY.mis; if (!M) return;
@@ -34404,11 +34600,11 @@ function storyPass() {
   rows.push(['Story cash', money(CASH.bal)]);
   if (gift) rows.push(['In your garage', gift]);
   $('stCardR').innerHTML = rows.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('');
-  var nx = M.fav ? null : MIS[M.ci + 1];
+  var nx = M.fav ? null : MIS[M.ci + 1]; if (nx && nx.soon) nx = null;
   $('stNext').hidden = !nx; if (nx) $('stNext').textContent = 'Chapter ' + nx.n + ' · ' + nx.title;
   var nf = !M.fav && first && typeof favUnlockedBy === 'function' ? favUnlockedBy(M.ci) : [];
-  $('stRetry').hidden = true; $('stRoam').textContent = def.finale ? 'Free roam' : 'Free roam';
-  $('stCardN').textContent = (def.finale ? 'Thanks for playing Last Exit. Danny’s story cash is now in your Online wallet' + (gift ? ', and ' + gift + ' is in the garage you share with Online.' : '.') : '') +
+  $('stRetry').hidden = true; var skp = $('stSkip'); if (skp) skp.hidden = true; $('stRoam').textContent = 'Free roam';
+  $('stCardN').textContent = (def.finale ? 'Thanks for playing. Danny’s story cash is now in your Online wallet' + (gift ? ', and ' + gift + ' is in the garage you share with Online.' : '.') : '') +
     (nf.length ? (def.finale ? ' ' : '') + 'New favor' + (nf.length > 1 ? 's' : '') + ': ' + nf.map(function (f) { return CAST[f.who].n + ' · ' + f.title; }).join(', ') + '. Find ' + (nf.length > 1 ? 'them' : 'it') + ' in the Story tab, or wait for the call.' : '');
   c.hidden = false; STORY.cardFor = M.fav ? M.ci : M.ci + 1;
   try { $('stNext').focus(); } catch (e) {}
@@ -34425,6 +34621,7 @@ function storyFail(msg) {
   $('stCardS').textContent = msg;
   $('stCardR').innerHTML = '<div><span>' + (M.fav ? 'Favor' : 'Chapter') + '</span><b>' + (M.fav ? '' : M.def.n + ' · ') + M.def.title + '</b></div>';
   $('stNext').hidden = true; $('stRetry').hidden = false; $('stRetry').textContent = STORY.ckFor ? 'Retry from checkpoint' : 'Retry'; $('stRoam').textContent = 'Quit mission'; $('stCardN').textContent = '';
+  var sk = $('stSkip'); if (sk) sk.hidden = STORY.fails < 3;                                  // v75: after three tries, the part can be skipped
   STORY.cardFor = M.ci; STORY.mis = null; c.hidden = false;
   try { $('stRetry').focus(); } catch (e) {}
 }
@@ -34468,7 +34665,19 @@ function storyFrame(dt) {
   if (POL.state === 'busted') M.bust = true;
   if (M.bust && $('endCard').hidden) { storyFail('Busted. Danny is back in a cell, and Hale’s lawyer isn’t coming.'); return; }
   var txt = st.label;
-  if (st.t === 'goto') {
+  if (st.t === 'goto' && M.place) {
+    var sp2 = Math.hypot(car.vx, car.vy); M.navT -= dt;
+    if (M.navT <= 0) { M.navT = 0.5; storyNav(M); }
+    txt += ' · ' + storyNavTxt(M);
+    var b2 = STORY.beam; if (b2 && b2.visible) { b2.userData.ring.scale.setScalar(1 + 0.05 * Math.sin(M.t * 4)); var bd2 = Math.hypot(b2.position.x - camera.position.x, b2.position.z - camera.position.z); b2.scale.setScalar(clamp(bd2 / 160, 1, 6)); }
+    M.skipOK = !!(M.nav && M.nav.dist > 3500) && !pursuitOn() && PLY.mode === 'car';
+    if (M.skipOK) txt += ' · U skips the drive';
+    var here = (PLY.mode === 'car' || PLY.mode === 'foot') && placeHere(M.place);
+    if (here && pursuitOn()) txt = 'Lose the police before you pull in';
+    else if (here && sp2 < 4) { storyStepDone(); return; }
+    else if (here) txt = 'Stop on the lot';
+    if (st.time) { var left2 = st.time - M.t; txt += ' · ' + fmtClock(left2); if (left2 <= 0) { storyFail('Too slow. ' + (st.late || 'They couldn’t wait any longer.')); return; } }
+  } else if (st.t === 'goto') {
     var rel = jobDs(M.sT, rd.s), sp = Math.hypot(car.vx, car.vy);
     txt += ' · ' + jobRelTxt(rel, M.sT);
     if (!jobFar(rel) && rel < -160) { M.sT = jobMain(routeS(rd.s, 700)); jobPutBeam(STORY.beam, M.sT, 0x58e0a0); toast('Missed it · the stop moved up the road', ''); }
@@ -34523,8 +34732,8 @@ function storyRender() {
   var el = $('stList'); if (!el) return;
   var h = '', i;
   for (i = 0; i < MIS.length; i++) {
-    var m = MIS[i], done = !!STORY.done[m.id], open = i <= STORY.ch, nxt = i === STORY.ch;
-    h += '<div class="stch' + (done ? ' done' : '') + (nxt ? ' next' : '') + (open ? '' : ' lock') + '"><i>' + (i + 1) + '</i><div><b>' + m.title + (STORY.med[m.id] && typeof spMedalHtml === 'function' ? ' ' + spMedalHtml(STORY.med[m.id], true) : '') + '</b><small>' + (open ? m.blurb : 'Locked') + '</small></div>' +
+    var m = MIS[i], done = !!STORY.done[m.id], open = i <= STORY.ch && !m.soon, nxt = i === STORY.ch && !m.soon;
+    h += '<div class="stch' + (done ? ' done' : '') + (nxt ? ' next' : '') + (open ? '' : ' lock') + '"><i>' + (i + 1) + '</i><div><b>' + m.title + (STORY.med[m.id] && typeof spMedalHtml === 'function' ? ' ' + spMedalHtml(STORY.med[m.id], true) : '') + '</b><small>' + (open ? m.blurb : m.soon ? 'Coming soon' : 'Locked') + '</small></div>' +
       '<button type="button" data-ch="' + i + '"' + (open ? '' : ' disabled') + '>' + (done ? 'Replay' : open ? 'Play' : '—') + '</button></div>';
   }
   el.innerHTML = h;
@@ -34533,7 +34742,7 @@ function storyRender() {
   var mv = $('stMove'), bal = STORY.on ? CASH.bal : (STORY.cash || stCashBlank()).bal;
   if (mv) { mv.disabled = !STORY.fin || bal <= 0; mv.textContent = STORY.fin ? 'Move ' + money(bal) + ' to Online' : 'Moves to Online at the end'; }
   var n = $('stNote'); if (n) n.textContent = STORY.fin ? 'Story complete. ' + money(STORY.moved) + ' has gone to your Online wallet so far. Replays pay a quarter, and that cash can follow it.' : 'Danny keeps his own cash. Finish the last chapter and everything he has moves into your Online wallet.';
-  var g = $('go7'); if (g) { var nx = MIS[STORY.ch]; g.textContent = STORY.mis ? 'Resume' : nx ? (STORY.ch ? 'Continue · ' : 'Begin · ') + nx.title : 'Free roam'; }
+  var g = $('go7'); if (g) { var nx = MIS[STORY.ch]; if (nx && nx.soon) nx = null; g.textContent = STORY.mis ? 'Resume' : nx ? (STORY.ch ? 'Continue · ' : 'Begin · ') + nx.title : 'Free roam'; }
   var o = $('stOnline'); if (o) o.textContent = money(onlineCash().bal);
 }
 function initStory() {
@@ -34549,10 +34758,12 @@ function initStory() {
   if (L) L.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button[data-ch]') : null; if (!b || b.disabled) return; storyStart(+b.getAttribute('data-ch')); if (ev.detail) b.blur(); });
   var FL = $('stFav');
   if (FL) FL.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button[data-fav]') : null; if (!b || b.disabled) return; storyStart(b.getAttribute('data-fav')); if (ev.detail) b.blur(); });
-  $('go7').addEventListener('click', function () { if (STORY.mis || !MIS[STORY.ch]) startDriving(); else storyStart(STORY.ch); this.blur(); });
+  $('go7').addEventListener('click', function () { if (STORY.mis || !MIS[STORY.ch] || MIS[STORY.ch].soon) startDriving(); else storyStart(STORY.ch); this.blur(); });
   $('stMove').addEventListener('click', function () { var n = storyMoveCash(CASH.bal); if (n) toast(money(n) + ' moved to your Online wallet', 'good'); storyRender(); this.blur(); });
   $('stNext').addEventListener('click', function () { $('stCard').hidden = true; storyStart(STORY.cardFor); this.blur(); });
   $('stRetry').addEventListener('click', function () { $('stCard').hidden = true; storyStart(STORY.cardFor, STORY.fails > 0 || STORY.ckFor > 0, STORY.ckFor); this.blur(); });
+  window.addEventListener('keydown', function (e) { if (e.code !== 'KeyU' || e.repeat || inMenu || paused) return; if (typeof SPC !== 'undefined' && SPC.offer) return; if (storySkipDrive()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  var sk = $('stSkip'); if (sk) sk.addEventListener('click', function () { $('stCard').hidden = true; STORY.fails = 0; storyStart(STORY.cardFor, true, STORY.ckFor + 1); toast('Skipped ahead', ''); this.blur(); });
   $('stRoam').addEventListener('click', function () { $('stCard').hidden = true; this.blur(); });
   $('cutSkip').addEventListener('click', function (e) { e.stopPropagation(); cutKey({ code: 'Escape', preventDefault: function () {}, stopPropagation: function () {} }); this.blur(); });
   $('cut').addEventListener('click', function (e) { if (CUT.on && e.target.id !== 'cutSkip') cutNext(); });
@@ -34573,7 +34784,7 @@ function garageTest(id) {
 var CUT_M = 0.42, CUT_VMAX = 2.95;                          // clearance round a car body; the guardrail is just past the shoulder
 function cutBoxes(final) {                                    // footprints in scene coordinates: your car and every scene car
   var B = [], C = CUT, k;
-  if (PLY.mode === 'car' && C.pti !== undefined && VT[C.pti]) { var vt = VT[C.pti]; B.push({ u0: CUT_PU - vt.len / 2, u1: CUT_PU + vt.len / 2, v0: 1.6 - vt.wid / 2, v1: 1.6 + vt.wid / 2, key: '@you' }); }
+  if (PLY.mode === 'car' && C.pti !== undefined && VT[C.pti]) { var vt = VT[C.pti]; B.push({ u0: CUT_PU - vt.len / 2, u1: CUT_PU + vt.len / 2, v0: (C.pv || 1.6) - vt.wid / 2, v1: (C.pv || 1.6) + vt.wid / 2, key: '@you' }); }
   for (k in C.cars) {
     var c = C.cars[k]; if (c.hide) continue;
     var V = VT[c.ti] || { len: 4.6, wid: 1.9 }, cu = final && c.to ? c.to[0] : c.u, cv = final && c.to ? c.to[1] : c.v;
@@ -34584,7 +34795,7 @@ function cutBoxes(final) {                                    // footprints in s
 function cutIn(b, u, v, m) { return u > b.u0 - m && u < b.u1 + m && v > b.v0 - m && v < b.v1 + m; }
 function cutOut(b, p, m) {                                    // the nearest point outside box b (never past the guardrail)
   var o = [[b.u0 - m, p[1]], [b.u1 + m, p[1]], [p[0], b.v0 - m]];
-  if (b.v1 + m < CUT_VMAX) o.push([p[0], b.v1 + m]);
+  if (b.v1 + m < (CUT.vmax || CUT_VMAX)) o.push([p[0], b.v1 + m]);
   var best = o[0], bd = 1e9; o.forEach(function (q) { var d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = q; } });
   return [best[0], best[1]];
 }
@@ -34639,7 +34850,7 @@ function cutRoute(p, q, B) {                                   // go round each 
 }
 function cutPushOut(a) {
   cutBoxes(false).forEach(function (b) { if (cutIn(b, a.u, a.v, CUT_M - 0.08)) { var q = cutOut(b, [a.u, a.v], CUT_M); a.u += (q[0] - a.u) * 0.35; a.v += (q[1] - a.v) * 0.35; } });
-  if (a.v > CUT_VMAX) a.v = CUT_VMAX;
+  var vm = CUT.vmax || CUT_VMAX; if (a.v > vm) a.v = vm;
 }
 function cutSeparate() {                                       // two people never occupy the same spot
   var L = [], n; for (n in CUT.act) if (!CUT.act[n].hide) L.push(CUT.act[n]);
@@ -34691,13 +34902,13 @@ function spOutro(who, lines, pose) {
 
 /* ---------- the favors ---------- */
 var FAV = [
-  { id: 'f0', who: 'rosa', need: 0, title: 'Breakfast Rush', time: 'day', car: ['hatch', 0x6e8fa8], pay: 900,
+  { id: 'f0', who: 'rosa', need: 1, title: 'Breakfast Rush', time: 'day', car: ['hatch', 0x6e8fa8], pay: 900,
     blurb: 'The diner’s delivery boy quit. Three orders, one clock, eggs going cold.',
     intro: spIntro('rosa', 'Breakfast Rush', [['rosa', 'Kid who does my deliveries quit. Said the tips were an insult.'], ['danny', 'Were they?'], ['rosa', 'Three orders. Bakery, Mrs. Okafor at the insurance office, and the fire station. Hot when they get there, Danny.'], ['danny', 'And if they’re not?'], ['rosa', 'Then you eat them, and I take it out of your room and board.']]),
     steps: [{ t: 'multi', stops: [800, 900, 900], names: ['the bakery', 'Mrs. Okafor’s office', 'the fire station'], time: 180, label: 'Deliver Rosa’s breakfast orders', late: 'The eggs went cold.',
       say: [['rosa', 'The firemen tip the best. Don’t tell them I said so.'], ['danny', 'How do firemen eat this much?'], ['rosa', 'They run into burning buildings, Danny. Let them have the hash browns.']] }],
     outro: spOutro('rosa', [['rosa', 'Mrs. Okafor called. She said you were polite. Who are you and what did you do with my brother?'], ['danny', 'Prison has a lot of etiquette classes.'], ['rosa', 'Same time tomorrow?'], ['danny', 'Don’t push it.']]) },
-  { id: 'f1', who: 'teo', need: 1, title: 'Repo Man', time: 'day', car: ['pickup', 0xd9c24a], pay: 1400,
+  { id: 'f1', who: 'teo', need: 2, title: 'Repo Man', time: 'day', car: ['pickup', 0xd9c24a], pay: 1400,
     blurb: 'A customer who thinks he can outsmart a tow truck. Follow him, then bring the car home.',
     intro: spIntro('teo', 'Repo Man', [['teo', 'Fella named Dwight owes me for a transmission. Every time I go to his house, the car’s gone.'], ['danny', 'So he knows your truck.'], ['teo', 'He knows my truck. He doesn’t know you. Follow him to wherever he hides it, then bring it back to the yard.'], ['danny', 'Is this legal?'], ['teo', 'It’s my transmission, kid.']], ['pickup', 0xd9c24a]),
     steps: [{ t: 'tail', dist: 1900, kmh: 96, ti: 'sedan', col: 0x3a6ea5, label: 'Follow Dwight’s blue sedan to where he hides it',
@@ -34705,45 +34916,45 @@ var FAV = [
       { t: 'job', job: 'courier', tier: { n: 'Dwight’s car', dist: 3000, pace: 26, pay: 0 }, label: 'Take the car back to the tow yard',
       say: [['danny', 'Got it. Keys were in the visor.'], ['teo', 'They’re always in the visor. Bring her home.']] }],
     outro: spOutro('teo', [['teo', 'Dwight called. He says I’m a thief.'], ['danny', 'What did you tell him?'], ['teo', 'I told him the transmission sends its regards.']], 'hips') },
-  { id: 'f2', who: 'nico', need: 2, title: 'Kid Brother', time: 'dusk', car: ['coupe', 0x2a9d8f], pay: 1800,
+  { id: 'f2', who: 'nico', need: 3, title: 'Kid Brother', time: 'dusk', car: ['coupe', 0x2a9d8f], pay: 1800,
     blurb: 'Teo’s nephew Nico thinks he can beat you. He’s going to need to find out.',
     intro: spIntro('nico', 'Kid Brother', [['nico', 'You’re the famous Danny Vance? Uncle Teo talks about you like you invented the steering wheel.'], ['danny', 'And you are?'], ['nico', 'Nico. Fastest thing at the yard, until today maybe. One race. Loser washes the tow truck.'], ['danny', 'That truck hasn’t been washed since 2009.'], ['nico', 'Then you’d better win.']], ['sports', 0xff3b30]),
     steps: [{ t: 'job', job: 'race', tier: { n: 'Nico', rivals: 1, kmh: 196, prize: 0, fee: 0, cars: ['sports', 'coupe', 'hatch'] }, win: true, label: 'Beat Nico to the finish', lose: 'Nico won. Enjoy washing the tow truck.',
       say: [['nico', 'Try to keep up, old man!'], ['danny', 'I’m thirty-four.'], ['nico', 'Like I said.']] }],
     outro: spOutro('nico', [['nico', 'Okay. Okay. Uncle Teo wasn’t exaggerating.'], ['danny', 'You brake too early in the long bends. Brake later, turn in smoother.'], ['nico', 'You’re giving me lessons now?'], ['danny', 'Somebody should. Better me than a ditch.']], 'hunch') },
-  { id: 'f3', who: 'rosa', need: 2, title: 'Cool Running', time: 'day', car: ['pickup', 0xf2efe6], pay: 1600,
+  { id: 'f3', who: 'rosa', need: 3, title: 'Cool Running', time: 'day', car: ['pickup', 0xf2efe6], pay: 1600,
     blurb: 'Ice cream for the county fair, and a freezer that only runs while the engine’s working hard.',
     intro: spIntro('rosa', 'Cool Running', [['rosa', 'Forty tubs of ice cream for the fair, and the truck’s freezer runs off the engine.'], ['danny', 'So?'], ['rosa', 'So if you slow down, it melts. Teo wired it. Don’t ask.'], ['danny', 'How fast is fast enough?'], ['rosa', 'Teo said a hundred. Then he said something about the fan belt and I stopped listening.']], ['pickup', 0xf2efe6]),
     steps: [{ t: 'speed', kmh: 100, secs: 45, label: 'Keep the freezer cold', melt: 'The ice cream melted into soup.',
       say: [['teo', 'Kid! Keep her over a hundred or the compressor quits!'], ['danny', 'Why is this a thing, Teo?'], ['teo', 'Because the parts were free!']] },
       { t: 'goto', dist: 900, time: 60, label: 'Deliver the ice cream to the fair', late: 'The fair closed the ice cream stand.' }],
     outro: spOutro('rosa', [['rosa', 'Forty tubs, not one drop melted. The fair wants us back next year.'], ['danny', 'Next year Teo buys a real freezer.'], ['rosa', 'Next year Teo says a lot of things.']], 'talk') },
-  { id: 'f4', who: 'brooks', need: 3, title: 'Speed Trap', time: 'day', car: ['muscle', 0x1f3a66], pay: 2400, police: true,
+  { id: 'f4', who: 'brooks', need: 5, title: 'Speed Trap', time: 'day', car: ['muscle', 0x1f3a66], pay: 2400, police: true,
     blurb: 'Brooks has a reckless driver she can’t catch in a patrol car. You can.',
     intro: spIntro('brooks', 'Speed Trap', [['brooks', 'There’s a driver doing double the limit past school buses every morning. My cruiser can’t keep up with him.'], ['danny', 'And you want a convicted getaway driver to do it.'], ['brooks', 'I want someone who can. Stop him before somebody gets hurt. Do it cleanly.'], ['danny', 'Cleanly. Sure.']], ['police', 0x23262c]),
     steps: [{ t: 'job', job: 'takedown', tier: { n: 'Reckless driver', kmh: 182, pay: 0 }, label: 'Stop the reckless driver',
       say: [['brooks', 'Orange car, heading north. He’s already blown two lights.'], ['danny', 'I see him.'], ['brooks', 'Then stop seeing him and stop him.']] }],
     outro: spOutro('brooks', [['brooks', 'He’s sitting in my car crying about his insurance. Nice work.'], ['danny', 'Does this count toward my parole?'], ['brooks', 'It counts toward me not writing up how you did it.']]) },
-  { id: 'f5', who: 'jules', need: 4, title: 'Ghost', time: 'night', car: ['sedan', 0x22252b], pay: 3000,
+  { id: 'f5', who: 'jules', need: 8, title: 'Ghost', time: 'night', car: ['sedan', 0x22252b], pay: 3000,
     blurb: 'Jules wants to know where Hale’s bookkeeper goes at night. So does Brooks.',
     intro: spIntro('jules', 'Ghost', [['jules', 'Hale’s bookkeeper leaves the depot every night at ten and comes back at midnight. Nobody knows where he goes.'], ['danny', 'Why do you care?'], ['jules', 'Because if I know something Hale doesn’t want known, maybe I live longer.'], ['danny', 'And I’m driving because…'], ['jules', 'Because he’s seen my car a hundred times.']], ['supercar', 0xff6a1a]),
     steps: [{ t: 'tail', dist: 2500, kmh: 104, ti: 'sedan', col: 0x111317, label: 'Tail the bookkeeper without being seen',
       say: [['jules', 'Black sedan, drives like my grandmother.'], ['danny', 'Your grandmother drove like a maniac.'], ['jules', 'Exactly. Don’t get close.']] },
       { t: 'goto', dist: 500, label: 'Pull over so Jules can take photos' }],
     outro: spOutro('jules', [['jules', 'A storage unit. Rented under his mother’s name. Boxes and boxes.'], ['danny', 'More ledgers?'], ['jules', 'More something. You didn’t see this, I didn’t see this.'], ['danny', 'I’m going to tell Brooks.'], ['jules', '…Yeah. I know.']], 'hunch') },
-  { id: 'f6', who: 'teo', need: 5, title: 'Parts Run', time: 'day', car: ['pickup', 0xd9c24a], pay: 2200,
+  { id: 'f6', who: 'teo', need: 6, title: 'Parts Run', time: 'day', car: ['pickup', 0xd9c24a], pay: 2200,
     blurb: 'Teo’s fixing the yard back up. Four stops, one afternoon, no excuses.',
     intro: spIntro('teo', 'Parts Run', [['teo', 'I’m getting the yard back on its feet. Honest money this time.'], ['danny', 'Good. What do you need?'], ['teo', 'Junkyard, tire shop, the radiator guy, and back. The radiator guy closes at four and he doesn’t open for anybody.'], ['danny', 'Not even you?'], ['teo', 'Especially not me.']], ['pickup', 0xd9c24a]),
     steps: [{ t: 'multi', stops: [700, 850, 900, 800], names: ['the junkyard', 'the tire shop', 'the radiator guy', 'the tow yard'], time: 235, label: 'Pick up Teo’s parts', late: 'The radiator guy locked up for the day.',
       say: [['teo', 'Tell the junkyard it’s for me. Then pay them anyway.'], ['danny', 'Why tell them it’s for you?'], ['teo', 'So they know I’m back.']] }],
     outro: spOutro('teo', [['teo', 'Look at this. A whole radiator. Four new tires. A yard that might make money.'], ['danny', 'You’re going to be okay, Teo.'], ['teo', 'I’m going to be fine. You, I still worry about.']], 'hips') },
-  { id: 'f7', who: 'nico', need: 6, title: 'Top Speed', time: 'dusk', car: ['sports', 0xffd400], pay: 2600,
+  { id: 'f7', who: 'nico', need: 9, title: 'Top Speed', time: 'dusk', car: ['sports', 0xffd400], pay: 2600,
     blurb: 'Nico built a speed camera out of a phone and a coat hanger. He needs someone brave to test it.',
     intro: spIntro('nico', 'Top Speed', [['nico', 'I rigged a radar app to film the fastest car on Route 1. I’m going to be famous.'], ['danny', 'Famous for what?'], ['nico', 'For the video! Hold one ninety for thirty seconds and I get the clip.'], ['danny', 'Does Teo know about this?'], ['nico', 'Does Teo need to know about this?']], ['sports', 0xffd400]),
     steps: [{ t: 'speed', kmh: 190, secs: 28, label: 'Hold the speed for Nico’s camera', melt: 'Too slow. Nico’s video is just a blur of disappointment.',
       say: [['nico', 'Rolling! Don’t lift!'], ['danny', 'How long is thirty seconds at this speed?'], ['nico', 'About a mile and a half of not crashing!']] }],
     outro: spOutro('nico', [['nico', 'Thirty-one seconds. It’s beautiful. Everyone at school is going to lose it.'], ['danny', 'You’re still in school?'], ['nico', 'Night classes. Mechanical engineering.'], ['danny', '…Good. Stay there.']], 'talk') },
-  { id: 'f8', who: 'brooks', need: 7, title: 'Witness', time: 'night', car: ['sedan', 0x23262c], pay: 6000, police: true,
+  { id: 'f8', who: 'brooks', need: 12, title: 'Witness', time: 'night', car: ['sedan', 0x23262c], pay: 6000, police: true,
     blurb: 'Hale’s trial starts tomorrow. His last bought cops want a witness gone. Get her to the courthouse.',
     intro: spIntro('brooks', 'Witness', [['brooks', 'Hale’s trial starts in the morning. My key witness is his old dispatcher, and she’s scared.'], ['danny', 'Of what? Hale’s in a cell.'], ['brooks', 'Hale is. A few of his cops aren’t, yet. They’ll try to stop her car tonight.'], ['danny', 'So I drive her.'], ['brooks', 'You drive her, you lose them, and you get her to the courthouse. Then this is over.']], ['police', 0x23262c]),
     steps: [{ t: 'job', job: 'getaway', tier: { n: 'The witness', heat: 3, dist: 5000, pay: 0 }, label: 'Pick up the witness, lose the crooked cops, reach the courthouse',
@@ -34767,6 +34978,8 @@ function favRender() {
 
 /* ---------- par times and medals ---------- */
 function spStepPar(st) {
+  if (st.t === 'scene') return 0;
+  if (st.t === 'goto' && st.at) return st.par || 120;
   if (st.t === 'goto') return st.dist / 30 + 18;
   if (st.t === 'tail') return st.dist / (st.kmh / 3.6) + 24;
   if (st.t === 'multi') return st.time * 0.72;
