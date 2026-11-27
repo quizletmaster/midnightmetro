@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Midnight Metro v75</title>
+<title>Midnight Metro v76</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -766,7 +766,7 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
 
   <div id="start">
     <div id="startCard">
-      <h1>Midnight <span>Metro</span></h1><div id="verTag">v75</div>
+      <h1>Midnight <span>Metro</span></h1><div id="verTag">v76</div>
       <div id="modeSw"><button type="button" data-mode="story" aria-pressed="false">Story mode</button><button type="button" data-mode="online" aria-pressed="true">Online</button></div>
       <div id="menuStats"></div>
       <div id="acct" class="local"><div id="acctTop"><img id="acctImg" alt="" hidden><div id="acctTxt"><div id="acctName">Guest</div><div id="acctStat">Saved in this browser.</div></div></div><div id="acctAct"></div></div>
@@ -774,7 +774,7 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
       <div id="tabs"><button type="button" data-tab="story" aria-pressed="false" hidden>Story</button><button type="button" data-tab="drive" aria-pressed="true">Drive</button><button type="button" data-tab="garage" aria-pressed="false">Garage<em id="garCount">0/8</em></button><button type="button" data-tab="mods" aria-pressed="false">Mod shop</button><button type="button" data-tab="jobs" aria-pressed="false">Jobs</button><button type="button" data-tab="police" aria-pressed="false">Police<em id="polRankTag">Rookie</em></button><button type="button" data-tab="board" aria-pressed="false">Board</button></div>
       <div id="storyPane" hidden>
         <div class="stLogo">THE LAST SHIPMENT</div>
-        <p class="stLog">Four years ago Danny Vance’s partner drove off and left him for the police. Now he is out, and the city has a new problem: Hale Freight, a shipping company at the harbor that is really a car-theft ring. Hale wants Teo’s tow yard to hide his cars, and he is buying up the debts on Rosa’s diner. Fourteen chapters played at real places on the map, with their own cash. The first four are here; more are on the way.</p>
+        <p class="stLog">Four years ago Danny Vance’s partner drove off and left him for the police. Now he is out, and the city has a new problem: Hale Freight, a shipping company at the harbor that is really a car-theft ring. Hale wants Teo’s tow yard to hide his cars, and he is buying up the debts on Rosa’s diner. Fourteen chapters played at real places on the map, with their own cash. The first nine are here; the rest are on the way.</p>
         <div id="stWallet"><span>Story cash</span><b id="stCash">$0</b><button id="stMove" type="button" disabled>Moves to Online at the end</button><em>Online wallet <b id="stOnline">$0</b></em></div>
         <div id="stList"></div>
         <div id="stFav"></div>
@@ -16997,6 +16997,7 @@ function airPrompt() {
 }
 function airObjective() {
   if (PLY.mode !== 'plane' || !AF.act) return '';
+  if (AFM.story) return '';
   if (AFM.on) return afmObjective();
   var f = AF.act.fm; return f.onGround && f.o.gs < 3 ? 'Throttle up (W) to taxi, or press E to get out' : f.onGround ? 'Take off: full throttle, then pull up (Down arrow) at ' + Math.round(f.cfg.vrKt) + ' kt' : 'Flying the ' + AF.act.spec.name;
 }
@@ -17838,6 +17839,29 @@ function afmStart() {
   afmMeshes();
   toast('Air Cargo: taxi to the runway, take off and fly through the 7 rings', 'good');
 }
+function afmRingsOver(P) {                                         // out over a place on the map and back: the photo run
+  var out = [], ax = AF.cx, az = AF.cz, bx = P.cx, bz = P.cz, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+  function safeY(x, z, lift) { var gy = afGroundY(x, z), y = Math.max(AF.y + 160, gy + lift); for (var di = 0; di < DISTS.length; di++) { var D = DISTS[di]; if (D.city && Math.hypot(x - D.city.cx, z - D.city.cz) < 1100) y = Math.max(y, gy + 300); } return y; }
+  [[0.25, 0], [0.55, 120], [0.85, 60]].forEach(function (q) { var x = ax + dx * q[0] + nx * q[1], z = az + dz * q[0] + nz * q[1]; out.push({ x: x, y: safeY(x, z, 150), z: z }); });
+  out.push({ x: bx, y: safeY(bx, bz, 230), z: bz, photo: true });
+  [[0.7, -520], [0.4, -420], [0.15, -200]].forEach(function (q) { var x = ax + dx * q[0] + nx * q[1], z = az + dz * q[0] + nz * q[1]; out.push({ x: x, y: safeY(x, z, 150), z: z }); });
+  return out;
+}
+function afmStory(P, cb) {                                           // the story's flight: board at the cargo office, fly the rings, land
+  var p = null; AF.planes.forEach(function (q) { if (!p && !q.base && !q.gone && q.spec.id === 'bushhawk') p = q; });
+  if (!p) AF.planes.forEach(function (q) { if (!p && !q.base && !q.gone) p = q; });
+  if (!p || !AFL.ok) return false;
+  if (AFM.on) afmStoryStop();
+  afDropStatic(p);
+  var fx = AF.nx, fz = AF.nz; p.x = afWx(AFL.ou + 6, -150); p.z = afWz(AFL.ou + 6, -150); p.hdg = (Math.atan2(fx, -fz) * 180 / Math.PI + 360) % 360; p.quat = null;
+  AFM.rings = P ? afmRingsOver(P) : afmRings(); AFM.i = 0; AFM.t = 0; AFM.on = true; AFM.p = p; AFM.phase = 'rings'; AFM.story = cb;
+  try { localStorage.setItem('hw_flylesson', '1'); } catch (e) {}
+  AFL.rented = p; airBoard(p);
+  afmMeshes();
+  toast('Taxi to the runway, take off and fly through the rings', 'good');
+  return true;
+}
+function afmStoryStop() { if (AFM.story) { AFM.story = null; AFM.on = false; afmClear(); } }
 function afmMeshes() {
   afmClear();
   var g = new T.TorusGeometry(30, 1.8, 10, 40);
@@ -17853,6 +17877,7 @@ function afmClear() { AFM.mesh.forEach(function (m) { scene.remove(m); m.materia
 function afmEnd(ok) {
   if (!AFM.on) return;
   AFM.on = false; afmClear();
+  if (AFM.story) { var cb = AFM.story; AFM.story = null; cb(ok); return; }
   if (!ok) { toast('Air Cargo failed', 'bad'); return; }
   var t = AFM.t, medal = t < 260 ? 'Gold' : t < 360 ? 'Silver' : 'Bronze', pay = 2500 + (medal === 'Gold' ? 1500 : medal === 'Silver' ? 700 : 0);
   var best = 0; try { best = +localStorage.getItem('hw_cargo_best') || 0; } catch (e) {}
@@ -17882,7 +17907,7 @@ function afmUpdate(dt) {
     if (Math.hypot(x - r.x, y - r.y, z - r.z) < 36) {
       AFM.i++; thump(0.25);
       if (AFM.i >= AFM.rings.length) { AFM.phase = 'land'; toast('All rings! Now land back at Leeward and stop', 'good'); }
-      else toast('Ring ' + AFM.i + ' of ' + AFM.rings.length, 'good');
+      else toast(r.photo ? 'Photo taken · now head back' : 'Ring ' + AFM.i + ' of ' + AFM.rings.length, 'good');
     }
   } else if (AFM.phase === 'land') {
     if (f.onGround && f.o.gs < 3 && afIn(x, z, 0)) afmEnd(true);
@@ -17892,6 +17917,7 @@ function afmObjective() {
   if (!AF.act) return '';
   var f = AF.act.fm, wy = ROAD.waterY;
   if (AFM.phase === 'land') return 'Air Cargo · ' + afmFmt(AFM.t) + ' · land at Leeward and stop';
+  var rr = AFM.rings[AFM.i]; if (rr && rr.photo) { var dp = Math.hypot(AF.act.fm.pos.x - rr.x, AF.act.fm.pos.z - rr.z); return 'Air Cargo · ' + afmFmt(AFM.t) + ' · photo over Hale Freight · ' + (dp > 1000 ? (dp / 1000).toFixed(1) + ' km' : Math.round(dp) + ' m'); }
   var r = AFM.rings[AFM.i], d = Math.hypot(f.pos.x - r.x, f.pos.z - r.z), dy = r.y - (f.pos.y + wy);
   return 'Air Cargo · ' + afmFmt(AFM.t) + ' · ring ' + (AFM.i + 1) + ' of ' + AFM.rings.length + ' · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m') + (Math.abs(dy) > 25 ? (dy > 0 ? ' · climb ' : ' · descend ') + Math.round(Math.abs(dy) / GP.FT) + ' ft' : '');
 }
@@ -34190,14 +34216,153 @@ var MIS = [
         lines: [['brooks', 'Let’s see them.'], ['brooks', 'Car carrier, loading bay, license plates. Good work, Vance.'], ['brooks', 'Wait. Who is this, next to the truck?']] },
       { act: { brooks: { pose: 'idle' } },
         lines: [['danny', 'Jules. My old partner. The one who drove away.'], ['brooks', 'Jules works for Hale. That changes things.'], ['danny', 'Yeah. It does.']] },
-      { dur: 5.5, title: ['TO BE CONTINUED', 'Chapter Five · Tail Lights is coming soon'], cam: [[-30, -26, 22, 4, 1.6, 0.6], [-36, -32, 26, 4, 1.6, 0.6]], fov: 40, fade: 'out' }
+      { dur: 3, cam: [[-30, -26, 22, 4, 1.6, 0.6], [-36, -32, 26, 4, 1.6, 0.6]], fov: 40, fixed: true, fade: 'out' }
     ] },
 
-  { id: 'c4', n: 'Five', title: 'Tail Lights', soon: true, blurb: 'Follow Hale’s car carrier without being seen, and find out where the stolen cars go.' },
-  { id: 'c5', n: 'Six', title: 'Roadblock', soon: true, blurb: 'A runaway carrier spills its load on the highway. Box it in with Teo’s tow trucks.' },
-  { id: 'c6', n: 'Seven', title: 'Wheels Up', soon: true, blurb: 'Your first story flight, and a race down the runway after a taxiing cargo plane.' },
-  { id: 'c7', n: 'Eight', title: 'Framed', soon: true, blurb: 'Hale plants stolen cars in Teo’s yard and the police raid it.' },
-  { id: 'c8', n: 'Nine', title: 'Old Friends', soon: true, blurb: 'A street race against Jules, and the truth about four years ago.' },
+  { id: 'c4', n: 'Five', title: 'Tail Lights', time: 'night', car: ['coupe', 0x2a2d33], pay: 3000, at: 'diner', outAt: 'diner',
+    blurb: 'Follow Hale’s car carrier without being seen, and find out where the stolen cars go.',
+    intro: [
+      { dur: 5.5, title: ['MIDNIGHT METRO', 'Chapter Five · Tail Lights'], cam: [[-28, -6, 6.5, 1, 16, 3.5], [-19, -3, 4.6, 1, 16, 3]], fov: 44, fade: 'in',
+        act: { brooks: { at: [-1.6, 14.2], face: 'danny', pose: 'arms' }, danny: { at: [-4.4, 13.4], face: 'brooks' } } },
+      { act: { brooks: { pose: 'talk' } },
+        lines: [['brooks', 'Every night at eleven, Hale’s car carrier leaves the harbor. Nobody knows where it goes.'], ['danny', 'And you want me to find out.'], ['brooks', 'Follow it. Stay back. If they see you, it’s over. For both of us.']] },
+      { act: { rosa: { at: [0.2, 18.0], to: [-2.6, 15.6], face: 'danny' }, brooks: { pose: 'idle' } },
+        lines: [['rosa', 'Coffee. Nobody follows anybody on an empty stomach.'], ['danny', 'Thanks, Rosa.'], ['rosa', 'And Danny? Come back.']] },
+      { dur: 2.4, cam: [[-30, -8, 8, 1, 16, 4], [-34, -10, 10, 1, 16, 4]], fov: 44, fixed: true, fade: 'out' }
+    ],
+    steps: [{ t: 'tail', dist: 2600, kmh: 84, ti: 'truck', col: 0x2c4f86, label: 'Follow Hale’s car carrier. Stay out of sight',
+      spot: 'The carrier driver saw you. Hale will move the cars somewhere else now.',
+      say: [['brooks', 'There it is. Blue carrier, Hale Freight on the side.'], ['brooks', 'Stay a few cars back. Trucks have big mirrors.'], ['danny', 'I know how to follow a truck, detective.'], ['brooks', 'Then do it quietly.']] },
+      { t: 'scene', label: 'The carrier', shots: [
+        { dur: 4.5, cam: [[-18, -7, 4, 14, 2.2, 1.5], [-14, -6, 3.4, 14, 2.2, 1.5]], fov: 42, fade: 'in',
+          car: { trk: { ti: 'truck', col: 0x2c4f86, at: [18, 1.6] }, jc: { ti: 'supercar', col: 0x6e1c1c, at: [2, 1.6] } },
+          act: { thug: { at: [8.6, 3.2], face: 'jules', pose: 'phone' }, jules: { at: [6.4, 3.4], face: 'thug', pose: 'arms' } } },
+        { act: { thug: { pose: 'talk' } },
+          lines: [['thug', 'Twelve cars this week. The boss wants them on the boat by Friday.'], ['jules', 'Someone followed you.'], ['thug', 'Nobody followed me.']] },
+        { act: { jules: { face: [-8, 1.6], pose: 'idle' } },
+          lines: [['jules', 'That coupe has been behind you since the bridge.'], ['thug', '…Get him!']] },
+        { dur: 2.4, cam: [[-12, -2.6, 1.4, -8, 1.6, 1.0], [-11, -2.4, 1.3, -8, 1.6, 1.0]], fov: 40, fixed: true, fade: 'out', act: { thug: { to: [-2, 2.6] } } }
+      ] },
+      { t: 'speed', kmh: 125, secs: 25, label: 'Hale’s men are right behind you. Stay above 125', melt: 'They caught up with you.',
+      say: [['danny', 'Brooks, they made me.'], ['brooks', 'Then drive! Don’t let them get close.']] },
+      { t: 'goto', at: 'diner', par: 260, label: 'Get back to Rosa’s',
+      say: [['brooks', 'Twelve cars and a boat on Friday. That’s more than we had this morning.']] }],
+    outro: [
+      { dur: 4.5, cam: [[-26, -5, 6, 1, 16, 3.5], [-18, -2, 4.4, 1, 16, 3]], fov: 44, fade: 'in',
+        act: { rosa: { at: [-0.4, 15.4], face: 'danny', pose: 'arms' }, brooks: { at: [-3.4, 15.6], face: 'danny' }, danny: { at: [-6, 12.2], to: [-2, 13.6] } } },
+      { act: { danny: { face: 'brooks' }, brooks: { pose: 'talk' } },
+        lines: [['danny', 'Twelve stolen cars, going on a ship this Friday.'], ['brooks', 'Once they’re on that ship, they’re gone for good.'], ['danny', 'Then we stop the carrier before it reaches the harbor.'], ['brooks', 'Not “we.” You’re not a cop, Danny.']] },
+      { act: { rosa: { pose: 'hips' } },
+        lines: [['rosa', 'No, he’s a tow truck driver. And Teo has two tow trucks.'], ['brooks', '…I didn’t hear that.'], ['rosa', 'More coffee, detective?']] },
+      { dur: 3, cam: [[-30, -8, 8, 1, 16, 4], [-34, -10, 10, 1, 16, 4]], fov: 44, fixed: true, fade: 'out' }
+    ] },
+
+  { id: 'c5', n: 'Six', title: 'Roadblock', time: 'day', car: ['pickup', 0xd9c24a], pay: 3500, at: 'tow', outAt: 'tow',
+    blurb: 'Hale’s carrier is heading for the harbor with a load of stolen cars. Box it in with Teo’s tow trucks.',
+    intro: [
+      { dur: 5.5, title: ['MIDNIGHT METRO', 'Chapter Six · Roadblock'], cam: [[-26, -5, 6.5, 6, 14, 3], [-18, -2, 4.4, 6, 14, 3]], fov: 44, fade: 'in',
+        act: { teo: { at: [-1.6, 13.8], face: 'danny', pose: 'hips' }, danny: { at: [-4.6, 12.8], face: 'teo' } } },
+      { act: { teo: { pose: 'talk' } },
+        lines: [['teo', 'The carrier leaves the harbor road in ten minutes. A black escort car drives in front to clear the way.'], ['danny', 'So we take out the escort, and the carrier is alone.'], ['teo', 'Then I pull in front, you pull behind, and the carrier is in a box.'], ['teo', 'Like I always say: the car never knows what happened.']] },
+      { dur: 2.4, cam: [[-14, 6, 2, -8, 9.5, 1], [-14.5, 5.6, 2, -8, 9.5, 1]], fov: 40, fixed: true, fade: 'out', act: { danny: { to: [-7.4, 8.4] } } }
+    ],
+    steps: [{ t: 'job', job: 'takedown', tier: { n: 'The escort car', kmh: 140, pay: 0 }, label: 'Wreck Hale’s escort car before it clears the way',
+      say: [['teo', 'Black car, out in front. Hit it hard, Danny.'], ['danny', 'Working on it.'], ['teo', 'Work faster! The carrier is right behind it.']] },
+      { t: 'scene', label: 'The box', shots: [
+        { dur: 5, cam: [[-26, -9, 5, 8, 1.6, 1.5], [-18, -7, 4, 8, 1.6, 1.5]], fov: 44, fade: 'in',
+          car: { trk: { ti: 'truck', col: 0x2c4f86, at: [-60, -2.4], to: [6, 1.6] }, tow2: { ti: 'pickup', col: 0xd9c24a, at: [30, -2.4], to: [24, 1.6] } },
+          act: { danny: { at: [-4.6, 2.6], face: [6, 1.6] } } },
+        { act: { teo: { at: [22, 3.0], to: [14, 3.2], face: 'danny', pose: 'talk' }, danny: { to: [8, 2.8], face: 'teo' } },
+          lines: [['teo', 'Boxed in! The driver ran off into the trees.'], ['danny', 'Let’s see what he was carrying.']] },
+        { act: { danny: { pose: 'hips' }, teo: { pose: 'idle' } },
+          lines: [['danny', 'Six cars. Every one of them was reported stolen.'], ['teo', 'Brooks will want to see these.'], ['danny', 'She’ll want the driver’s papers too. I’ll bring them to the yard.']] },
+        { dur: 2.4, cam: [[-30, -12, 9, 8, 2, 1], [-34, -14, 11, 8, 2, 1]], fov: 44, fixed: true, fade: 'out' }
+      ] },
+      { t: 'goto', at: 'tow', par: 260, label: 'Bring the papers back to the yard',
+      say: [['teo', 'Brooks is meeting us at the yard. Drive it like you stole it. Wait, no. Drive it carefully.']] }],
+    outro: [
+      { dur: 5, cam: [[-26, -5, 6, 2, 14, 3], [-18, -2, 4.4, 2, 14, 3]], fov: 44, fade: 'in',
+        car: { hcar: { ti: 'supercar', col: 0x14161a, at: [-70, -2.4], to: [7, 11.2] } },
+        act: { teo: { at: [-3.2, 14.2], face: [7, 11.2], pose: 'arms' }, danny: { at: [-1.2, 13.4], face: [7, 11.2] } } },
+      { act: { hale: { at: [7.6, 13.4], to: [2.4, 13.6], face: 'danny' }, danny: { face: 'hale' }, teo: { face: 'hale' } },
+        lines: [['hale', 'Mr. Vance. You took something of mine today.'], ['danny', 'Six somethings.'], ['hale', 'Keep them. I have plenty more.']] },
+      { act: { hale: { pose: 'talk' } },
+        lines: [['hale', 'But I would think very hard about this yard, Teo. Yards have accidents.'], ['teo', 'Get off my lot, Vincent.'], ['hale', 'And give Rosa my best. That diner of hers is so… fragile.']] },
+      { dur: 3.4, cam: [[-30, -8, 8, 2, 14, 4], [-34, -10, 10, 2, 14, 4]], fov: 44, fixed: true, fade: 'out', act: { hale: { to: [7.6, 12.6] } } }
+    ] },
+
+  { id: 'c6', n: 'Seven', title: 'Wheels Up', time: 'day', car: ['sports', 0xc13a2c], pay: 4500, at: { place: 'diner', back: -450 }, outAt: { place: 'diner', back: -450 },
+    blurb: 'Hale moves cars by air too. Take a plane from Leeward, photograph Hale Freight from above, and land it.',
+    intro: [
+      { dur: 6, title: ['MIDNIGHT METRO', 'Chapter Seven · Wheels Up'], cam: [[-36, -14, 10, 10, -30, 6], [-26, -10, 7, 6, -20, 4]], fov: 46, fade: 'in',
+        act: { brooks: { at: [2, 2.6], face: 'danny', pose: 'arms' }, danny: { at: [-1.4, 2.2], face: 'brooks' } } },
+      { act: { brooks: { pose: 'talk' } },
+        lines: [['brooks', 'The cars we found had airport stickers. Hale moves the expensive ones by plane, from Leeward, right over there.'], ['danny', 'So we need to see the whole operation. From the air.'], ['brooks', 'There’s a plane waiting at the Air Cargo office. Fly over Hale Freight, take the photos, land it back here.']] },
+      { lines: [['danny', 'I drive cars, Brooks.'], ['brooks', 'You drive anything. I read your file.'], ['danny', '…Fair.']] },
+      { dur: 2.4, cam: [[-30, -12, 9, 6, -40, 10], [-34, -14, 12, 6, -60, 14]], fov: 46, fixed: true, fade: 'out' }
+    ],
+    steps: [{ t: 'fly', over: 'freight', par: 330, label: 'Fly over Hale Freight for the photos, then land at Leeward',
+      say: [['brooks', 'W for throttle, arrows to fly. Keep the nose up on the runway.'], ['brooks', 'The rings show you the way. The big one over Hale Freight is the photo.'], ['danny', 'I can see the crane from up here.'], ['brooks', 'Then bring it home in one piece.']] }],
+    outro: [
+      { dur: 4.5, cam: [[-22, -8, 4, 4, 2.2, 1], [-16, -6, 3.4, 4, 2.2, 1]], fov: 42, fade: 'in',
+        act: { brooks: { at: [1.6, 2.8], face: 'danny', pose: 'phone' }, danny: { at: [-1.6, 2.4], face: 'brooks' } } },
+      { act: { brooks: { pose: 'phone' } },
+        lines: [['brooks', 'Look at this. Car carriers at the harbor, a ship at the dock, and a cargo plane at Leeward with Hale’s name on it.'], ['brooks', 'He moves everything. By road, by sea, by air.'], ['danny', 'Who’s that on the ramp next to the plane?'], ['brooks', 'Jules. Again.']] },
+      { act: { danny: { pose: 'phone' }, brooks: { pose: 'idle' } },
+        lines: [['teo', 'Danny! The police are at the yard. Lots of police. They say there are stolen cars on my lot!'], ['danny', 'We didn’t leave any stolen cars there.'], ['teo', 'Somebody did.']] },
+      { dur: 3, cam: [[-30, -12, 9, 4, 2, 1], [-34, -14, 11, 4, 2, 1]], fov: 44, fixed: true, fade: 'out' }
+    ] },
+
+  { id: 'c7', n: 'Eight', title: 'Framed', time: 'day', car: ['pickup', 0xd9c24a], pay: 4000, at: 'tow', outAt: 'diner', police: true,
+    blurb: 'Hale plants stolen cars in Teo’s yard and calls the police. Get away before they take you in.',
+    intro: [
+      { dur: 5.5, title: ['MIDNIGHT METRO', 'Chapter Eight · Framed'], cam: [[-28, -6, 7, 2, 14, 3], [-20, -3, 5, 2, 14, 3]], fov: 44, fade: 'in',
+        car: { p1: { ti: 'police', col: 0x23262c, at: [6, 11.4], cop: true }, p2: { ti: 'police', col: 0x23262c, at: [14, 10.6], cop: true } },
+        act: { cop: { at: [1.4, 14.4], face: 'teo', pose: 'arms' }, teo: { at: [-1.6, 14.6], face: 'cop', pose: 'handsup' }, danny: { at: [-7.4, 11.4], to: [-5.2, 12.4], face: 'cop' } } },
+      { act: { cop: { pose: 'talk' } },
+        lines: [['cop', 'Three stolen cars on this lot, Mr. Marín. You’re coming with us.'], ['teo', 'I have never seen those cars in my life!'], ['cop', 'Then you can tell that to the judge.']] },
+      { act: { cop: { face: 'danny' }, teo: { face: 'danny', pose: 'idle' } },
+        lines: [['teo', 'Danny, go! Hale did this. Don’t let them take you too.'], ['cop', 'Hey! You there, the parolee! Stop right there!']] },
+      { dur: 2.2, cam: [[-14, 6, 2, -8, 9.5, 1], [-14.5, 5.6, 2, -8, 9.5, 1]], fov: 40, fixed: true, fade: 'out', act: { danny: { to: [-7.4, 8.4] } } }
+    ],
+    steps: [{ t: 'lose', crime: 'getaway3', label: 'Get away from the raid and lose the police',
+      say: [['danny', 'Brooks, they raided Teo’s yard. They’re after me now.'], ['brooks', 'That wasn’t my team. Somebody called it in. Lose them, then lie low.'], ['danny', 'Lying low. Right. At a hundred and sixty.']] },
+      { t: 'goto', at: 'diner', par: 300, label: 'Lie low at Rosa’s',
+      say: [['rosa', 'Danny? The radio says the police raided Teo’s. Are you all right?'], ['danny', 'I’m on my way. Don’t open the door for anybody.']] }],
+    outro: [
+      { dur: 4.5, cam: [[-26, -5, 6, 1, 16, 3.5], [-18, -2, 4.4, 1, 16, 3]], fov: 44, fade: 'in',
+        act: { rosa: { at: [0.2, 18.0], to: [-1.2, 15.4], face: 'danny' }, danny: { at: [-6, 12.2], to: [-3.2, 14.2] } } },
+      { act: { rosa: { pose: 'arms' }, danny: { face: 'rosa' } },
+        lines: [['rosa', 'They closed the yard. Teo is down at the station answering questions.'], ['danny', 'Hale planted those cars. He said yards have accidents.'], ['rosa', 'And now he’s sent me a letter. He wants the diner by the end of the month.']] },
+      { act: { danny: { pose: 'phone' }, rosa: { pose: 'idle' } },
+        lines: [['', 'A message from an old number.'], ['jules', 'Meet me tonight. The old place on Route 9. Race you there, like old times.'], ['rosa', 'Is that who I think it is?'], ['danny', 'Yeah. And this time I’m going.']] },
+      { dur: 3, cam: [[-30, -8, 8, 1, 16, 4], [-34, -10, 10, 1, 16, 4]], fov: 44, fixed: true, fade: 'out' }
+    ] },
+
+  { id: 'c8', n: 'Nine', title: 'Old Friends', time: 'night', car: ['muscle', 0x1c1e24], pay: 5000,
+    blurb: 'A street race against Jules, and the truth about four years ago.',
+    intro: [
+      { dur: 6, title: ['MIDNIGHT METRO', 'Chapter Nine · Old Friends'], cam: [[-30, -10, 6, 6, 2, 1], [-20, -7, 4, 6, 2, 1]], fov: 44, fade: 'in',
+        car: { jc: { ti: 'supercar', col: 0x6e1c1c, at: [10, 1.6] } },
+        act: { jules: { at: [6.6, 3.0], face: 'danny', pose: 'arms' }, danny: { at: [-5, 2.4], to: [1.6, 2.6], face: 'jules' } } },
+      { act: { jules: { pose: 'idle' } },
+        lines: [['jules', 'You came.'], ['danny', 'You left me for the police. You don’t get to sound surprised.'], ['jules', 'Fair.']] },
+      { act: { jules: { pose: 'talk' } },
+        lines: [['jules', 'One race. Like old times. Win, and I tell you everything about that night.'], ['danny', 'And if you win?'], ['jules', 'Then I still tell you. I just get to feel good about it first.']] },
+      { dur: 2.4, cam: [[-6, -2.6, 1.4, 8, 2.6, 1.2], [-5.6, -2.4, 1.3, 9, 2.6, 1.2]], fov: 40, fixed: true, fade: 'out', act: { jules: { to: [9.6, 3.2] } } }
+    ],
+    steps: [{ t: 'job', job: 'race', tier: { n: 'Jules', rivals: 1, kmh: 205, prize: 0, fee: 0, cars: ['supercar'] }, label: 'Race Jules to the finish',
+      say: [['jules', 'Still drive like your grandmother, Danny?'], ['danny', 'My grandmother would have left you behind.'], ['jules', 'Prove it!']] }],
+    outro: [
+      { dur: 4.5, cam: [[-22, -8, 4, 4, 2.2, 1], [-16, -6, 3.4, 4, 2.2, 1]], fov: 42, fade: 'in',
+        car: { jc: { ti: 'supercar', col: 0x6e1c1c, at: [10, 1.6] } },
+        act: { jules: { at: [4.6, 3.0], face: 'danny', pose: 'arms' }, danny: { at: [-1, 2.6], face: 'jules' } } },
+      { act: { jules: { pose: 'idle' } },
+        lines: [['jules', 'Four years ago, the buyer at the drop was Vincent Hale.'], ['jules', 'When the police came, he told me: leave Danny, or I take your sister’s diner. Rosa’s diner.'], ['danny', 'Rosa isn’t your sister.'], ['jules', 'She fed me for ten years. Close enough.']] },
+      { act: { jules: { pose: 'talk' } },
+        lines: [['danny', 'You could have told me.'], ['jules', 'I’m telling you now. Hale owns me. I want out.'], ['danny', 'Then help us take him down.'], ['jules', 'His ledger. Every car, every buyer, every bribe. It’s in his office at the harbor.'], ['jules', 'Get the ledger, and Hale is finished.']] },
+      { dur: 5.5, title: ['TO BE CONTINUED', 'Chapter Ten · The Board is coming soon'], cam: [[-30, -26, 22, 4, 1.6, 0.6], [-36, -32, 26, 4, 1.6, 0.6]], fov: 40, fade: 'out' }
+    ] },
   { id: 'c9', n: 'Ten', title: 'The Board', soon: true, blurb: 'Plan the big job in Rosa’s back room: sneaky or speedy, and who drives with you.' },
   { id: 'c10', n: 'Eleven', title: 'Prep A', soon: true, blurb: 'The first job to get ready for the big one.' },
   { id: 'c11', n: 'Twelve', title: 'Prep B', soon: true, blurb: 'The second job to get ready for the big one.' },
@@ -34223,8 +34388,8 @@ function cutCar(key, d) {
     var ti = storyTi(d.ti); if (ti < 0) return null;
     var pool = CUT.cpool[ti] || (CUT.cpool[ti] = []), R = null, i;
     for (i = 0; i < pool.length; i++) if (!pool[i].busy) { R = pool[i]; break; }
-    if (!R) { R = skinCarBuild(ti); pool.push(R); }
-    R.busy = true; skinApply(R, skinDef(), d.col === undefined ? 0xe9ebef : d.col, 0); scene.add(R.g);
+    if (!R) { R = VT[ti].kind === 'truck' ? cutTruckBuild() : skinCarBuild(ti); pool.push(R); }
+    R.busy = true; if (R.truck) R.paint.color.setHex(d.col === undefined ? 0x2c4f86 : d.col); else skinApply(R, skinDef(), d.col === undefined ? 0xe9ebef : d.col, 0); scene.add(R.g);
     if (!R.lights) {                                        // a pair of roof lamps that flash on a police car
       var mk = function (col) { var s = new T.Sprite(new T.SpriteMaterial({ map: glowTex2, color: col, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); s.scale.set(1.1, 1.1, 1); s.visible = false; R.g.add(s); return s; };
       R.lights = [mk(0xff2a2a), mk(0x2a6bff)]; R.lights[0].position.set(0.4, 1.62, 0.1); R.lights[1].position.set(-0.4, 1.62, 0.1);
@@ -34233,6 +34398,23 @@ function cutCar(key, d) {
     c = CUT.cars[key] = { R: R, ti: ti, u: 0, v: 1.6, yaw: 0, from: null, to: null, hide: false, cop: !!d.cop, lights: d.cop ? R.lights : null };
   }
   return c;
+}
+function cutTruckBuild() {                                     // v75: a car carrier for cutscenes (cab, two decks, a load of cars)
+  var R = { g: new T.Group(), sps: [], truck: true, busy: false }, M = function (c, r) { return new T.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.6 : r, metalness: 0.2 }); };
+  R.paint = M(0x2c4f86, 0.4);
+  var dark = M(0x1a1c20), steel = M(0x8a9098, 0.4), glass = M(0x0e141c, 0.15), lamp = new T.MeshBasicMaterial({ color: 0xfff2c8 });
+  function box(w, h, l, x, y, z, m) { var o = new T.Mesh(new T.BoxGeometry(w, h, l), m); o.position.set(x, y, z); o.castShadow = true; R.g.add(o); return o; }
+  box(2.5, 0.5, 16.2, 0, 0.85, 0, dark);                                   // the chassis
+  box(2.5, 2.4, 2.3, 0, 2.2, 6.9, R.paint); box(2.5, 0.9, 1.0, 0, 1.4, 8.4, R.paint);
+  box(2.3, 1.0, 0.06, 0, 2.7, 8.08, glass); box(0.3, 0.2, 0.06, -0.9, 1.3, 8.92, lamp); box(0.3, 0.2, 0.06, 0.9, 1.3, 8.92, lamp);
+  box(2.5, 0.12, 12.8, 0, 1.35, -0.8, steel); box(2.5, 0.12, 12.8, 0, 3.25, -0.8, steel);   // two decks
+  for (var z = -7, k = 0; z <= 5.4; z += 2.1, k++) { box(0.12, 2.0, 0.12, -1.22, 2.3, z, steel); box(0.12, 2.0, 0.12, 1.22, 2.3, z, steel); }
+  var cc = [0xc13a2c, 0xe9ebef, 0x2a2d33, 0x2d5a3d, 0xa7adb8, 0x7a1a1f];
+  [[-4.6, 1.41], [0.4, 1.41], [-4.6, 3.31], [0.4, 3.31]].forEach(function (p, i) { var m = M(cc[i % cc.length], 0.35); box(1.8, 0.6, 4.2, 0, p[1] + 0.35, p[0], m); box(1.6, 0.45, 2.1, 0, p[1] + 0.85, p[0] - 0.2, m); });
+  [7.2, -2.0, -3.4, -6.4].forEach(function (z) {
+    [-1, 1].forEach(function (sx) { var pv = new T.Group(); pv.position.set(sx * 1.1, 0.52, z); var w = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, 0.4, 14), dark); w.rotation.z = Math.PI / 2; var sp = new T.Group(); sp.add(w); pv.add(sp); R.g.add(pv); R.sps.push(sp); });
+  });
+  return R;
 }
 function cutClear() {
   var k;
@@ -34481,6 +34663,7 @@ function storyScene(shots, at, cb, putCar) {                 // fade out, set th
   f.style.transition = 'opacity 0.6s ease'; f.style.opacity = '1'; $('cut').hidden = false;
   setTimeout(function () {
     if (!STORY.mis || STORY.mis !== M) { f.style.opacity = '0'; return; }
+    if (PLY.mode === 'plane' && typeof airExit === 'function') airExit(true);
     var w = storyWhere(at); storyResetLaw();
     if (putCar !== false) storyPutCar(w.s0, M.carDef || M.def, CUT_PU, w.opt && w.opt.pv);
     cutPlay(shots, w.s0, cb, w.opt);
@@ -34537,6 +34720,10 @@ function storyStep(i) {
     def.tiers.push(tier); var ok = false;
     try { ok = jobAccept(st.job, def.tiers.length - 1); } finally { def.tiers.pop(); }
     if (!ok) { storyFail('This part of the story could not start here. Try again on the highway.'); return; }
+  } else if (st.t === 'fly') {                              // a flight: you start at Leeward's cargo office
+    if (PLY.mode === 'plane' && typeof airExit === 'function') airExit(true);
+    streamChunks(AF.s, 99); placeCar(AF.s, -(CD0 + 1.6), 0); streamChunks(AF.s, 99);
+    if (typeof spStart !== 'function' || !spStart(st, M)) { storyFail('The plane is not ready. Try again in a moment.'); return; }
   } else if (typeof spStart !== 'function' || !spStart(st, M)) { storyFail('This part of the story could not start here. Try again on the highway.'); return; }
   toast(storyHead(M) + ' · ' + st.label, 'good');
 }
@@ -34883,6 +35070,7 @@ ENGINE.boot('init', 'Gameplay/story', 2300, initStory);
      bronze for finishing. The best medal is kept. A retry from a checkpoint can win silver at most.
    - Checkpoints: a mission with several parts restarts from the part you failed (gameplay/story.js).
    ===================================================================== */
+CAST.cop = { n: 'Officer', c: '#8fb4ff', spec: { skin: HU_SKIN[2], hair: 0x14110f, hairStyle: 'cap', cap: 0x16213a, jacket: 0x1b2a4a, trim: 0x1b2a4a, shirt: 0x22314f, pants: 0x141a2a, pantsCuff: 0x141a2a, shoe: 0x0b0c0e, sole: 0x0b0c0e, brow: 0x14110f, eye: 0x2a1f18, build: 1.05, belly: 0.05 } };
 CAST.nico = { n: 'Nico', c: '#ffd36a', spec: { skin: HU_SKIN[1], hair: 0x1a1210, hairStyle: 'short', jacket: 0x2a9d8f, trim: 0xf4f1ea, shirt: 0xf4f1ea, pants: 0x3a4a6a, pantsCuff: 0x3a4a6a, shoe: 0xe8e4da, sole: 0xe8e4da, glasses: false, brow: 0x1a1210, beard: 0, eye: 0x2a1f18, build: 0.9, belly: 0, height: 0.96 } };
 var SP_MEDAL = ['Gold', 'Silver', 'Bronze'], SP_MCOL = ['#ffd35a', '#c9d1dc', '#d58a4a'];
 
@@ -34984,6 +35172,8 @@ function spStepPar(st) {
   if (st.t === 'tail') return st.dist / (st.kmh / 3.6) + 24;
   if (st.t === 'multi') return st.time * 0.72;
   if (st.t === 'speed') return st.secs + 14;
+  if (st.t === 'lose') return st.par || 70;
+  if (st.t === 'fly') return st.par || 300;
   if (st.t === 'job') {
     var t = st.tier;
     if (st.job === 'courier') return (t.dist + 750) / t.pace * 0.85 + 20;
@@ -35025,11 +35215,23 @@ function spStart(st, M) {
   }
   if (st.t === 'multi') { SP.idx = 0; SP.sT = jobMain(routeS(rd.s, st.stops[0])); spBeam(SP.sT, 0xffb21e); return true; }
   if (st.t === 'speed') { SP.arm = false; SP.left = st.secs; SP.low = 0; return true; }
+  if (st.t === 'lose') {                                     // v75: the police are after you; shake them
+    if (!POL.on) return false;
+    SP.arm = false; SP.idle = 0; SP.wait = 0; POL.cool = 0; crimeAdd(st.crime || 'getaway2');
+    return true;
+  }
+  if (st.t === 'fly') {                                      // v75: fly a ring route from Leeward and land back there
+    if (typeof afmStory !== 'function' || !AF.on) return false;
+    SP.fly = null;
+    var to = st.over && typeof placeAt === 'function' ? placeAt(st.over) : null;
+    return afmStory(to, function (ok) { SP.fly = ok ? 'ok' : 'fail'; });
+  }
   return false;
 }
 function spEnd() {
   var v = SP.tgt;
   if (v) { v.mission = null; v.fac = 0.9 + Math.random() * 0.2; v.p = { a: 1.6, b: 2.4, s0: 2, T: 1.3 }; }
+  if (SP.st && SP.st.t === 'fly' && typeof afmStoryStop === 'function') afmStoryStop();
   SP.tgt = null; SP.st = null; if (SP.arrow) SP.arrow.visible = false;
   if (STORY.beam) STORY.beam.visible = false;
 }
@@ -35074,6 +35276,17 @@ function spFrame(st, M, dt) {
     if (kmh < st.kmh) { SP.low += dt; if (SP.low > 2.5) { storyFail(st.melt || 'Too slow.'); return null; } } else SP.low = 0;
     if (SP.left <= 0) { toast('Done. You can ease off now.', 'good'); storyStepDone(); return null; }
     return st.label + ' · above ' + spSpd(st.kmh) + ' · ' + fmtClock(SP.left) + (SP.low > 0 ? ' · SPEED UP ' + Math.ceil(2.5 - SP.low) : '');
+  }
+  if (st.t === 'lose') {
+    if (pursuitOn() || POL.state !== 'clear') { SP.arm = true; SP.idle = 0; return st.label + ' · ' + '★★★★★'.slice(0, Math.max(1, Math.min(5, Math.ceil(POL.heat || 1)))) + ' · get out of sight'; }
+    if (!SP.arm) { SP.wait += dt; if (SP.wait > 4) { SP.wait = 0; POL.cool = 0; crimeAdd(st.crime || 'getaway2'); } return st.label; }
+    SP.idle += dt; if (SP.idle > 2.5) { toast('Lost them', 'good'); storyStepDone(); return null; }
+    return st.label + ' · lying low…';
+  }
+  if (st.t === 'fly') {
+    if (SP.fly === 'ok') { storyStepDone(); return null; }
+    if (SP.fly === 'fail') { storyFail(st.fail || 'The flight went wrong. Brooks still needs those photos.'); return null; }
+    return st.label + (typeof afmObjective === 'function' && AFM.on ? ' · ' + afmObjective().replace(/^Air Cargo · /, '') : '');
   }
   return st.label;
 }
