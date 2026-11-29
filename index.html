@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Midnight Metro v78</title>
+<title>Midnight Metro v79</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -766,7 +766,7 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
 
   <div id="start">
     <div id="startCard">
-      <h1>Midnight <span>Metro</span></h1><div id="verTag">v78</div>
+      <h1>Midnight <span>Metro</span></h1><div id="verTag">v79</div>
       <div id="modeSw"><button type="button" data-mode="story" aria-pressed="false">Story mode</button><button type="button" data-mode="online" aria-pressed="true">Online</button></div>
       <div id="menuStats"></div>
       <div id="acct" class="local"><div id="acctTop"><img id="acctImg" alt="" hidden><div id="acctTxt"><div id="acctName">Guest</div><div id="acctStat">Saved in this browser.</div></div></div><div id="acctAct"></div></div>
@@ -27843,9 +27843,9 @@ window.__places = { PLACE: PLACE, navRoute: navRoute, navRamps: navRamps, placeH
    on stands; a processing corner with a fluid-drain rack, a flattener and a stack of flattened cars, roll-off bins,
    engine and tyre piles; a heavy rotator lifting a wreck (the landmark you see from the road); parts containers on the
    back fence; 9 m flood poles. Store frame: u along the road, v away from it, v = 0 the shop's front wall.
-   The gate stays shut: the yard is scenery you look into, the fence keeps walkers out (solids), the lot stays drivable.
+   v79: the gate stands open: drive in from the lot (world/tow_jobs.js handles driving and walking inside, and Teo's tow jobs).
    ===================================================================== */
-var TOWY = { u0: -60, u1: 60, v0: 0, v1: 90, shopU0: -16, shopU1: 16, shopD: 15, H: 7.5, gate0: 22, gate1: 31 };
+var TOWY = { u0: -60, u1: 60, v0: 0, v1: 90, shopU0: -24, shopU1: 8, shopD: 15, H: 7.5, gate0: 9.5, gate1: 18.5 };
 var PLACE_SMAT = {};
 function placeSignMat(key, lines, bg, fg, w, h) {               // a painted sign, cached for the whole session
   if (PLACE_SMAT[key]) return PLACE_SMAT[key];
@@ -27862,13 +27862,16 @@ function placeSignMat(key, lines, bg, fg, w, h) {               // a painted sig
 }
 function towSolids() {                                            // the shop, the fence (with the gate shut), the containers
   var Y = TOWY, f = 0.25, S = [[Y.shopU0, Y.shopU1, 0, Y.shopD, 0, Y.H]];
-  S.push([Y.u0, Y.shopU0, -f, f, 0, 2.8], [Y.shopU1, Y.u1, -f, f, 0, 2.8]);                 // the front fence line, gate included
+  S.push([Y.u0, Y.shopU0, -f, f, 0, 2.8], [Y.shopU1, Y.gate0, -f, f, 0, 2.8], [Y.gate1, Y.u1, -f, f, 0, 2.8]);   // the front fence line; the gate is open
   S.push([Y.u0 - f, Y.u0 + f, 0, Y.v1, 0, 2.8], [Y.u1 - f, Y.u1 + f, 0, Y.v1, 0, 2.8], [Y.u0, Y.u1, Y.v1 - f, Y.v1 + f, 0, 2.8]);
   return S;
 }
 
 function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   var Y = TOWY, rng = mulberry(9100 + st.id * 17), u, v, k, i;
+  st.tob = { box: [], cir: [], stalls: [] };                                    // v79: what a car inside the yard bumps into
+  function ob(u0, u1, v0, v1) { st.tob.box.push([Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)]); }
+  function oc(uu, vv, r) { st.tob.cir.push([uu, vv, r]); }
   var dark = [0.12, 0.13, 0.15], steel = [0.58, 0.6, 0.63], galv = [0.66, 0.68, 0.7], conc = [0.6, 0.59, 0.56], gravel = [0.4, 0.37, 0.32], rut = [0.3, 0.28, 0.25], yel = [0.95, 0.74, 0.1], amber = [1, 0.6, 0.12];
   var shopWall = [0.62, 0.64, 0.67], wain = [0.24, 0.25, 0.27], brand = stHex(st.T.col), acc = stHex(st.T.acc), glows = [], posts = [];
   function glow(uu, vv, yy) { var g = stWorld(st, uu, vv, {}); glows.push(g.x, st.y + yy, g.z); }
@@ -27893,7 +27896,7 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   function car(uc, vc, along, col, y0, wrecked, wheels) {         // a parked car: body, cabin, glass, wheels; wrecked ones dented and dull
     var L = 4.4, Wd = 1.78, hb = 0.72, c2 = wrecked ? stTint(col, 0.75) : col, gl = [0.1, 0.13, 0.17];
     var a = along ? [uc - L / 2, uc + L / 2, vc - Wd / 2, vc + Wd / 2] : [uc - Wd / 2, uc + Wd / 2, vc - L / 2, vc + L / 2];
-    var lift = y0 + (wheels ? 0.32 : 0.12);
+    var lift = y0 + (wheels ? 0.32 : 0.12); if (y0 < 0.5) ob(a[0], a[1], a[2], a[3]);
     box(a[0], a[1], a[2], a[3], lift, lift + hb, c2);
     var cb = along ? [uc - 1.15, uc + 0.85, vc - Wd / 2 + 0.1, vc + Wd / 2 - 0.1] : [uc - Wd / 2 + 0.1, uc + Wd / 2 - 0.1, vc - 1.15, vc + 0.85];
     if (!(wrecked && rng() < 0.25)) { box(cb[0], cb[1], cb[2], cb[3], lift + hb, lift + hb + 0.55, wrecked && rng() < 0.4 ? stTint(c2, 0.8) : c2); box(cb[0] - 0.02, cb[1] + 0.02, cb[2] - 0.02, cb[3] + 0.02, lift + hb + 0.08, lift + hb + 0.45, gl); }
@@ -27912,7 +27915,7 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   flat(Y.u0, Y.u1, 40, 47, 0.05, rut);                                                     // cross aisle
   flat(Y.u0, Y.u1, 80, 86, 0.05, rut);                                                     // back lane
   for (k = 0; k < 2; k++) { flat(Y.gate0 + 2 + k * 3.6, Y.gate0 + 2.6 + k * 3.6, 0.1, Y.v1 - 4, 0.065, [0.29, 0.27, 0.25]); flat(Y.u0, Y.u1, 41.6 + k * 3.6, 42.2 + k * 3.6, 0.065, [0.29, 0.27, 0.25]); }
-  flat(-14, 14, Y.shopD + 0.2, 34, 0.05, [0.55, 0.54, 0.51]);                              // concrete apron behind the shop
+  flat(Y.shopU0 + 2, Y.shopU1 - 2, Y.shopD + 0.2, 34, 0.05, [0.55, 0.54, 0.51]);              // concrete apron behind the shop
   for (k = 0; k < 9; k++) { var su = -50 + rng() * 100, sv = 5 + rng() * 80; flat(su, su + 1.5 + rng() * 2, sv, sv + 1 + rng() * 1.5, 0.07, [0.2, 0.19, 0.18]); }   // oil stains
 
   /* ---- the fence: posts every 3 m, three rails, barbed wire on angled arms, screened panels along the front ---- */
@@ -27935,13 +27938,15 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   fenceRun(Y.u0, Y.u1, Y.v1, true, false);
   // the slide gate: a framed panel, shut, on its track, with a keypad post and the release sign
   box(Y.gate0 - 0.15, Y.gate0 + 0.15, -0.15, 0.15, 0, 2.9, steel); box(Y.gate1 - 0.15, Y.gate1 + 0.15, -0.15, 0.15, 0, 2.9, steel);
-  box(Y.gate0, Y.gate1, -0.06, 0.06, 0.25, 0.35, steel); box(Y.gate0, Y.gate1, -0.06, 0.06, 2.3, 2.4, steel); box(Y.gate0, Y.gate1, -0.06, 0.06, 1.3, 1.36, steel);
-  for (u = Y.gate0 + 0.75; u < Y.gate1; u += 0.75) box(u - 0.03, u + 0.03, -0.05, 0.05, 0.3, 2.35, steel);
-  sQuad(B, st, [Y.gate0, -0.08, 0.35], [Y.gate1, -0.08, 0.35], [Y.gate1, -0.08, 2.3], [Y.gate0, -0.08, 2.3], screen);
-  box(Y.gate0 - 0.1, Y.gate1 + 9, -0.4, -0.3, 0, 0.08, dark);                                  // the track
-  sPlane(ch, st, null, (Y.gate0 + Y.gate1) / 2, -0.16, 1.35, 3.4, 1.7, Math.PI, placeSignMat('tow_gate', ["TEO'S TOW & SALVAGE", 'VEHICLE RELEASE · 24 HR', 'CALL 555-0142', 'LIC. VSF 0004417'], '#f4f1e8', '#1d3320', 512, 256));
-  box(Y.gate0 - 3.2, Y.gate0 - 2.95, -5.2, -4.95, 0, 1.2, dark); box(Y.gate0 - 3.3, Y.gate0 - 2.85, -5.3, -4.85, 1.2, 1.55, [0.25, 0.26, 0.28]); posts.push([Y.gate0 - 3.07, -5.07, 0.3]);
-  sPlane(ch, st, null, Y.gate1 + 6, -0.16, 1.3, 2.2, 1.1, Math.PI, placeSignMat('tow_priv', ['PRIVATE PROPERTY', 'NO TRESPASSING', 'VIDEO SURVEILLANCE'], '#b31d17', '#ffffff', 512, 256));
+  var g0 = Y.gate1 + 0.3, g1 = g0 + (Y.gate1 - Y.gate0), gpv = 0.45;                                // the panel, slid open behind the fence
+  box(g0, g1, gpv - 0.06, gpv + 0.06, 0.25, 0.35, steel); box(g0, g1, gpv - 0.06, gpv + 0.06, 2.3, 2.4, steel); box(g0, g1, gpv - 0.06, gpv + 0.06, 1.3, 1.36, steel);
+  for (u = g0 + 0.75; u < g1; u += 0.75) box(u - 0.03, u + 0.03, gpv - 0.05, gpv + 0.05, 0.3, 2.35, steel);
+  sQuad(B, st, [g0, gpv + 0.08, 0.35], [g1, gpv + 0.08, 0.35], [g1, gpv + 0.08, 2.3], [g0, gpv + 0.08, 2.3], screen);
+  box(Y.gate0 - 0.1, g1 + 0.2, gpv - 0.05, gpv + 0.05, 0, 0.06, dark);                             // the track
+  flat(Y.gate0, Y.gate1, -15.5, 0.12, 0.045, [0.2, 0.205, 0.21]);                                // the driveway from the lot
+  sPlane(ch, st, null, Y.gate1 + 4.5, -0.16, 1.35, 3.4, 1.7, Math.PI, placeSignMat('tow_gate', ["TEO'S TOW & SALVAGE", 'VEHICLE RELEASE · 24 HR', 'CALL 555-0142', 'LIC. VSF 0004417'], '#f4f1e8', '#1d3320', 512, 256));
+  box(Y.gate0 - 0.9, Y.gate0 - 0.65, -5.2, -4.95, 0, 1.2, dark); box(Y.gate0 - 1.0, Y.gate0 - 0.55, -5.3, -4.85, 1.2, 1.55, [0.25, 0.26, 0.28]); posts.push([Y.gate0 - 0.77, -5.07, 0.3]);
+  sPlane(ch, st, null, Y.gate1 + 9.5, -0.16, 1.3, 2.2, 1.1, Math.PI, placeSignMat('tow_priv', ['PRIVATE PROPERTY', 'NO TRESPASSING', 'VIDEO SURVEILLANCE'], '#b31d17', '#ffffff', 512, 256));
   sPlane(ch, st, null, -40, -0.16, 1.3, 2.0, 1.0, Math.PI, placeSignMat('tow_dog', ['FRIENDLY DOG', 'ON DUTY', '(HE WILL WANT A SNACK)'], '#f0c53a', '#1a1a1a', 512, 256));
 
   /* ---- the shop: 32 x 15 m ribbed steel, charcoal wainscot, two yellow bays and the office on the lot side, three bays at the back ---- */
@@ -27954,30 +27959,30 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   box(S0 - 0.15, S1 + 0.15, -0.32, 0.02, H - 1.25, H - 0.05, brand);
   sPlane(ch, st, null, 0, -0.36, H - 0.66, 15, 1.05, -Math.PI / 2, storeSignMat(st.T, 'band'));
   box(S0 - 0.15, S1 + 0.15, -0.36, -0.32, H - 1.3, H - 1.22, acc);
-  roller(-14.6, -10.2, 0, 4.6, -1, [0.86, 0.7, 0.2], [0.76, 0.6, 0.16]); roller(-8.8, -4.4, 0, 4.6, -1, [0.86, 0.7, 0.2], [0.76, 0.6, 0.16]);
+  roller(-22.4, -18, 0, 4.6, -1, [0.86, 0.7, 0.2], [0.76, 0.6, 0.16]); roller(-16.6, -12.2, 0, 4.6, -1, [0.86, 0.7, 0.2], [0.76, 0.6, 0.16]);
   // the office end: glass door, release window, notices
   var dC = [0.12, 0.14, 0.17];
   box(3.9, 5.3, -0.16, 0.05, 0, 2.3, dark); sQuad(Be, st, [4.0, -0.18, 0.05], [5.2, -0.18, 0.05], [5.2, -0.18, 2.2], [4.0, -0.18, 2.2], [0.55, 0.45, 0.28]); sQuad(Bg, st, [4.0, -0.2, 0.05], [5.2, -0.2, 0.05], [5.2, -0.2, 2.2], [4.0, -0.2, 2.2], [1, 1, 1]);
   box(3.4, 5.8, -1.4, -0.1, -0.6, 0.02, conc); sBox(Be, st, 4.4, 4.8, -0.32, -0.26, 2.45, 2.57, [1, 0.95, 0.8]); glow(4.6, -0.45, 2.5);
-  [[-2.6, 1.8], [7.2, 11.6]].forEach(function (w, j) { box(w[0] - 0.1, w[1] + 0.1, -0.1, 0.05, 1.0, 2.6, dark); sQuad(Be, st, [w[0], -0.12, 1.1], [w[1], -0.12, 1.1], [w[1], -0.12, 2.5], [w[0], -0.12, 2.5], j ? [0.62, 0.5, 0.3] : [0.5, 0.42, 0.28]); sQuad(Bg, st, [w[0], -0.14, 1.1], [w[1], -0.14, 1.1], [w[1], -0.14, 2.5], [w[0], -0.14, 2.5], [1, 1, 1]); });
-  box(0, 2.4, -0.12, 0.05, 1.0, 1.95, dC); box(-0.1, 2.5, -0.5, -0.1, 0.95, 1.02, steel);             // the release window and its shelf
-  sPlane(ch, st, null, 1.2, -0.17, 2.4, 2.6, 0.62, Math.PI, placeSignMat('tow_release', ['VEHICLE RELEASE', 'PHOTO ID · CASH · DEBIT · CARD'], '#1d3320', '#f0c53a', 512, 128));
-  sPlane(ch, st, null, 13.6, -0.17, 1.6, 1.6, 1.1, Math.PI, placeSignMat('tow_rates', ['TOWING RATES', 'HOOK-UP $95 · MILE $4', 'STORAGE $20 / DAY', 'RATES POSTED BY LAW'], '#f4f1e8', '#1a1a1a', 384, 256));
+  [[-10.4, -5.2], [5.8, 7.4]].forEach(function (w, j) { box(w[0] - 0.1, w[1] + 0.1, -0.1, 0.05, 1.0, 2.6, dark); sQuad(Be, st, [w[0], -0.12, 1.1], [w[1], -0.12, 1.1], [w[1], -0.12, 2.5], [w[0], -0.12, 2.5], j ? [0.62, 0.5, 0.3] : [0.5, 0.42, 0.28]); sQuad(Bg, st, [w[0], -0.14, 1.1], [w[1], -0.14, 1.1], [w[1], -0.14, 2.5], [w[0], -0.14, 2.5], [1, 1, 1]); });
+  box(-3.6, -1.2, -0.12, 0.05, 1.0, 1.95, dC); box(-3.7, -1.1, -0.5, -0.1, 0.95, 1.02, steel);           // the release window and its shelf
+  sPlane(ch, st, null, -2.4, -0.17, 2.4, 2.6, 0.62, Math.PI, placeSignMat('tow_release', ['VEHICLE RELEASE', 'PHOTO ID · CASH · DEBIT · CARD'], '#1d3320', '#f0c53a', 512, 128));
+  sPlane(ch, st, null, 1.2, -0.17, 1.6, 1.6, 1.1, Math.PI, placeSignMat('tow_rates', ['TOWING RATES', 'HOOK-UP $95 · MILE $4', 'STORAGE $20 / DAY', 'RATES POSTED BY LAW'], '#f4f1e8', '#1a1a1a', 384, 256));
   // the yard side: three bays the trucks back into
-  [-12.5, -4.5, 3.5].forEach(function (bu) { roller(bu - 2.2, bu + 2.2, D, 4.6, 1, [0.66, 0.68, 0.7], [0.58, 0.6, 0.62]); });
-  box(9.5, 10.9, D - 0.05, D + 0.16, 0, 2.3, dark);
+  [-20.5, -12.5, -4.5].forEach(function (bu) { roller(bu - 2.2, bu + 2.2, D, 4.6, 1, [0.66, 0.68, 0.7], [0.58, 0.6, 0.62]); });
+  box(1.5, 2.9, D - 0.05, D + 0.16, 0, 2.3, dark);
+  ob(Y.shopU0 - 0.4, Y.shopU1 + 0.4, -0.4, D + 0.4);
   // an air hose and jump-pack post by the east bay
-  box(S1 + 0.6, S1 + 0.9, -2.4, -2.1, 0, 1.4, [0.8, 0.2, 0.15]); posts.push([S1 + 0.75, -2.25, 0.3]);
+  box(S0 - 0.9, S0 - 0.6, -2.4, -2.1, 0, 1.4, [0.8, 0.2, 0.15]); posts.push([S0 - 0.75, -2.25, 0.3]);
 
   /* ---- impound rows east of the main aisle: four rows, about two-thirds full ---- */
   var rowsV = [[1.8, 7.3, 1], [14.3, 19.8, -1], [19.8, 25.3, 1], [32.3, 37.8, -1]];
   rowsV.forEach(function (R) {
     for (u = Y.gate1 + 3.3; u < Y.u1 - 1.6; u += 2.75) {
       flat(u - 1.33, u - 1.27, R[0], R[1], 0.06, [0.85, 0.85, 0.8]);                                    // stall line
-      if (rng() < 0.68) car(u, (R[0] + R[1]) / 2, false, pcol(), 0.04, false, true);
+      if (rng() < 0.68) car(u, (R[0] + R[1]) / 2, false, pcol(), 0.04, false, true); else st.tob.stalls.push([u, (R[0] + R[1]) / 2]);
     }
   });
-  for (u = Y.shopU1 + 2; u < Y.gate0 - 1.5; u += 2.75) if (rng() < 0.7) car(u, 4.6, false, pcol(), 0.04, false, true);
 
   /* ---- the fleet behind the shop: two rollbacks (one carrying a car), the wrecker, a service pickup; and the wash canopy ---- */
   function cab(uc, vc, col, len) {                                   // a truck cab facing -v (toward the shop)
@@ -27995,25 +28000,27 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
     [[-1.05, v0 + 7.2], [1.05, v0 + 7.2], [-1.05, v0 + 8.4], [1.05, v0 + 8.4]].forEach(function (w) { box(uc + w[0] - 0.18, uc + w[0] + 0.18, w[1] - 0.5, w[1] + 0.5, 0, 1.0, [0.05, 0.05, 0.06]); });
     box(uc - 1.25, uc - 1.0, v0 + 3.5, v0 + 5.0, 0.5, 1.0, steel); box(uc + 1.0, uc + 1.25, v0 + 3.5, v0 + 5.0, 0.5, 1.0, steel);   // tool boxes
     if (load) car(uc, v0 + 6.3, false, load, 1.28, false, true);
-    posts.push([uc, v0 + 2, 1.4], [uc, v0 + 5, 1.4], [uc, v0 + 8, 1.4]);
+    ob(uc - 1.3, uc + 1.3, v0 - 0.3, v0 + 9.5);
   }
-  rollback(-12, 20.5, [0.95, 0.76, 0.12], [0.72, 0.12, 0.1]); rollback(-6.5, 20.5, [0.95, 0.95, 0.93], null);
+  rollback(-20, 20.5, [0.95, 0.76, 0.12], [0.72, 0.12, 0.1]); rollback(-14.5, 20.5, [0.95, 0.95, 0.93], null);
   // the light-duty wrecker: cab, boom and wheel-lift
-  cab(-1, 23.1, yel, 2.6); box(-1.5, -0.5, 23.1, 29.2, 0.6, 1.0, dark); box(-1.22, 0.78 - 1.56 + 1.56, 23.1, 26.8, 1.0, 2.3, yel);
-  beam([-1, 24.5, 2.3], [-1, 28.4, 3.2], 0.36, 0.36, steel); box(-1.06, -0.94, 28.3, 28.4, 1.4, 3.2, dark);
-  box(-1.9, -0.1, 28.9, 29.9, 0.35, 0.55, dark); [[-2.05, 25.6], [0.05, 25.6], [-2.05, 27.0], [0.05, 27.0]].forEach(function (w) { box(w[0] - 0.18, w[0] + 0.18, w[1] - 0.5, w[1] + 0.5, 0, 1.0, [0.05, 0.05, 0.06]); });
+  cab(-9, 23.1, yel, 2.6); box(-9.5, -8.5, 23.1, 29.2, 0.6, 1.0, dark); box(-10.22, -7.78, 23.1, 26.8, 1.0, 2.3, yel);
+  beam([-9, 24.5, 2.3], [-9, 28.4, 3.2], 0.36, 0.36, steel); box(-9.06, -8.94, 28.3, 28.4, 1.4, 3.2, dark);
+  box(-9.9, -8.1, 28.9, 29.9, 0.35, 0.55, dark); [[-10.05, 25.6], [-7.95, 25.6], [-10.05, 27.0], [-7.95, 27.0]].forEach(function (w) { box(w[0] - 0.18, w[0] + 0.18, w[1] - 0.5, w[1] + 0.5, 0, 1.0, [0.05, 0.05, 0.06]); });
+  ob(-10.3, -7.7, 20.2, 30);
   // the service pickup
-  car(5, 24, false, [0.2, 0.32, 0.22], 0.04, false, true); box(4.2, 5.8, 24.6, 26.2, 1.0, 1.25, [0.2, 0.32, 0.22]);
+  car(-3, 24, false, [0.2, 0.32, 0.22], 0.04, false, true); box(-3.8, -2.2, 24.6, 26.2, 1.0, 1.25, [0.2, 0.32, 0.22]);
   // the wash canopy: open-sided steel roof over a concrete pad with a drain
-  flat(-30, -19, 17, 31, 0.07, [0.58, 0.57, 0.54]); box(-25.2, -23.8, 23.6, 24.4, 0.075, 0.09, dark);
-  [[-30, 17], [-19, 17], [-30, 31], [-19, 31]].forEach(function (p) { box(p[0] - 0.15, p[0] + 0.15, p[1] - 0.15, p[1] + 0.15, 0, 5.6, steel); posts.push([p[0], p[1], 0.3]); });
-  box(-30.4, -18.6, 16.6, 31.4, 5.6, 5.85, [0.5, 0.52, 0.55]); box(-30.4, -18.6, 16.6, 16.9, 5.0, 5.6, brand);
-  box(-29.6, -29.2, 20, 20.6, 0, 1.6, [0.2, 0.4, 0.7]); box(-29.6, -29.4, 20.2, 20.4, 1.6, 2.8, dark);   // pressure washer
+  flat(-38, -27, 17, 31, 0.07, [0.58, 0.57, 0.54]); box(-33.2, -31.8, 23.6, 24.4, 0.075, 0.09, dark);
+  [[-38, 17], [-27, 17], [-38, 31], [-27, 31]].forEach(function (p) { box(p[0] - 0.15, p[0] + 0.15, p[1] - 0.15, p[1] + 0.15, 0, 5.6, steel); oc(p[0], p[1], 0.35); });
+  box(-38.4, -26.6, 16.6, 31.4, 5.6, 5.85, [0.5, 0.52, 0.55]); box(-38.4, -26.6, 16.6, 16.9, 5.0, 5.6, brand);
+  box(-37.6, -37.2, 20, 20.6, 0, 1.6, [0.2, 0.4, 0.7]); box(-37.6, -37.4, 20.2, 20.4, 1.6, 2.8, dark); ob(-37.7, -37.1, 19.9, 20.7);   // pressure washer
   // the utility pad: forklift, tow dolly, pallets, cones, drums, tyres, a doghouse, a portable toilet
   var fu = -45, fv = 6;
   box(fu - 0.75, fu + 0.75, fv, fv + 2.4, 0.3, 1.4, yel); box(fu - 0.7, fu + 0.7, fv + 0.2, fv + 1.4, 1.4, 2.3, [0.15, 0.15, 0.17]); box(fu - 0.6, fu + 0.6, fv - 0.15, fv, 0.1, 3.0, dark);
   box(fu - 0.55, fu - 0.4, fv - 1.4, fv - 0.15, 0.1, 0.16, steel); box(fu + 0.4, fu + 0.55, fv - 1.4, fv - 0.15, 0.1, 0.16, steel);
-  box(fu - 0.75, fu + 0.75, fv + 0.5, fv + 1.3, 0, 0.55, [0.06, 0.06, 0.07]); posts.push([fu, fv + 1.2, 1.3]);
+  box(fu - 0.75, fu + 0.75, fv + 0.5, fv + 1.3, 0, 0.55, [0.06, 0.06, 0.07]); ob(fu - 0.8, fu + 0.8, fv - 1.5, fv + 2.5);
+  ob(-38.3, -35.6, 4.9, 9.9); ob(-55.1, -52.3, 2.9, 5.7); ob(-33.3, -27.2, 13.4, 14.0); ob(-59, -56.5, 11.1, 13.1); ob(-52.5, -48.9, 12.5, 13.5); ob(-28.2, -25.6, 3.8, 6.8); ob(-23.6, -22.2, 3.3, 4.7);
   box(-38, -35.9, 5, 8.5, 0.35, 0.5, dark); box(-38.2, -37.6, 5.6, 6.6, 0, 0.6, [0.06, 0.06, 0.07]); box(-36.3, -35.7, 5.6, 6.6, 0, 0.6, [0.06, 0.06, 0.07]); box(-37.2, -36.7, 8.5, 9.8, 0.3, 0.45, dark);   // tow dolly
   for (k = 0; k < 4; k++) { var pu0 = -55 + (k % 2) * 1.3, pv0 = 3 + Math.floor(k / 2) * 1.3; for (var h2 = 0; h2 < 2 + (k & 1); h2++) box(pu0, pu0 + 1.2, pv0, pv0 + 1.0, h2 * 0.15, h2 * 0.15 + 0.13, [0.62, 0.5, 0.34]); }
   for (k = 0; k < 5; k++) { var cu = -33 + k * 1.4; box(cu - 0.2, cu + 0.2, 13.5, 13.9, 0, 0.7, [1, 0.42, 0.1]); }
@@ -28024,7 +28031,7 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   box(-23.5, -22.3, 3.4, 4.6, 0, 2.3, [0.15, 0.4, 0.72]); box(-23.6, -22.2, 3.3, 4.7, 2.3, 2.42, [0.9, 0.9, 0.92]);              // portable toilet
 
   /* ---- salvage blocks: cars on stands, nose to nose, 8 per block; section signs ---- */
-  var cols = [[-28, -16, 'DOMESTIC'], [-12, 0, 'IMPORTS'], [2, 14, 'TRUCKS & VANS'], [34, 46, 'CLASSICS'], [48, 59, 'PARTS CARS']];
+  var cols = [[-28, -16, 'DOMESTIC'], [-12, 0, 'IMPORTS'], [22, 34, 'TRUCKS & VANS'], [36, 46, 'CLASSICS'], [48, 59, 'PARTS CARS']];
   cols.forEach(function (C, ci) {
     [[49, 59], [66, 76]].forEach(function (Rv) {
       for (var j = 0; j < 4; j++) { var uu = C[0] + 1.5 + j * 3.0; if (uu > C[1] - 1) break; car(uu, Rv[0] + 2.4, false, pcol(), 0.04, true, false); car(uu, Rv[1] - 2.4, false, pcol(), 0.04, true, false); }
@@ -28044,6 +28051,7 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   for (k = 0; k < 5; k++) box(-57.6 + k * 1.0 - 0.3, -57.6 + k * 1.0 + 0.3, 57.6, 58.2, 0, 0.9, k % 2 ? [0.6, 0.12, 0.1] : [0.15, 0.15, 0.18]);
   // the flattener: a low steel bed, two side frames with hydraulic rams and a press plate, the control cab, and its stack of flattened cars
   var fy = [0.86, 0.66, 0.1];
+  ob(-47.8, -33.6, 50.8, 56.2); ob(-58.2, -47.8, 50.8, 58.3); ob(-44.2, -33.8, 59.4, 61.3); ob(-58.2, -51.8, 63.9, 73.5); ob(-49.2, -44.2, 63.9, 67.3); oc(-42, 66, 3.2);
   box(-46, -34, 51.2, 55.8, 0.0, 0.9, [0.3, 0.3, 0.32]); box(-45.8, -34.2, 51.4, 55.6, 0.9, 1.0, [0.22, 0.22, 0.24]);
   [-45.5, -40, -34.5].forEach(function (fu2) { box(fu2 - 0.4, fu2 + 0.4, 50.9, 51.4, 0, 3.6, fy); box(fu2 - 0.4, fu2 + 0.4, 55.6, 56.1, 0, 3.6, fy); box(fu2 - 0.4, fu2 + 0.4, 50.9, 56.1, 3.6, 4.1, fy); box(fu2 - 0.18, fu2 + 0.18, 53.3, 53.7, 2.4, 3.6, [0.75, 0.76, 0.78]); });
   box(-45.6, -34.4, 51.6, 55.4, 2.15, 2.45, fy);                                              // the press plate, half way down
@@ -28063,7 +28071,7 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   for (k = 0; k < 18; k++) { var tu = -42 + (rng() - 0.5) * 6, tv = 66 + (rng() - 0.5) * 5, ty = rng() * 1.6; box(tu - 0.36, tu + 0.36, tv - 0.36, tv + 0.36, ty, ty + 0.22, [0.06, 0.06, 0.07]); }
 
   /* ---- the heavy rotator: outriggers down, boom raised, lifting a wreck ---- */
-  var ru = -51, rv = 76;
+  var ru = -51, rv = 76; ob(ru - 3.2, ru + 3.2, rv - 6.6, rv + 6.4);
   box(ru - 1.3, ru + 1.3, rv - 6.2, rv - 3.4, 0.6, 3.1, [0.92, 0.92, 0.9]); box(ru - 1.32, ru + 1.32, rv - 6.0, rv - 5.2, 1.9, 2.95, [0.12, 0.16, 0.2]);
   box(ru - 1.3, ru + 1.3, rv - 6.4, rv - 6.2, 0.45, 1.3, dark); box(ru - 1.0, ru + 1.0, rv - 4.4, rv - 3.8, 3.1, 3.3, amber); glow(ru, rv - 4.1, 3.4);
   box(ru - 0.6, ru + 0.6, rv - 3.4, rv + 6.4, 0.6, 1.1, dark); box(ru - 1.3, ru + 1.3, rv - 3.2, rv + 5.5, 1.1, 2.0, [0.92, 0.92, 0.9]); box(ru - 1.32, ru + 1.32, rv - 3.0, rv + 5.3, 1.3, 1.5, [0.85, 0.15, 0.12]);
@@ -28083,7 +28091,7 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   var CC = [[0.62, 0.15, 0.12], [0.15, 0.32, 0.55], [0.2, 0.45, 0.3], [0.8, 0.5, 0.15]];
   for (k = 0; k < 4; k++) {
     var c0 = -6 + k * 13.5, cc = CC[k];
-    box(c0, c0 + 12.2, 86.6, 89.0, 0, 2.6, cc); for (var q2 = c0 + 0.5; q2 < c0 + 12.1; q2 += 0.9) box(q2, q2 + 0.18, 86.55, 86.6, 0.1, 2.5, stTint(cc, 0.8));
+    box(c0, c0 + 12.2, 86.6, 89.0, 0, 2.6, cc); ob(c0, c0 + 12.2, 86.6, 89.0); for (var q2 = c0 + 0.5; q2 < c0 + 12.1; q2 += 0.9) box(q2, q2 + 0.18, 86.55, 86.6, 0.1, 2.5, stTint(cc, 0.8));
     box(c0 - 0.03, c0 + 0.03, 86.7, 88.9, 0.1, 2.5, stTint(cc, 0.7));
   }
 
@@ -28092,7 +28100,7 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
     box(p[0] - 0.12, p[0] + 0.12, p[1] - 0.12, p[1] + 0.12, 0, 9.0, steel); box(p[0] - 0.3, p[0] + 0.3, p[1] - 0.3, p[1] + 0.3, 0, 0.5, conc);
     box(p[0] - 0.9, p[0] + 0.9, p[1] - 0.2, p[1] + 0.2, 8.9, 9.1, steel);
     [-0.6, 0.6].forEach(function (ou) { sBox(Be, st, p[0] + ou - 0.25, p[0] + ou + 0.25, p[1] - 0.25, p[1] + 0.25, 8.7, 8.9, [1, 0.95, 0.82]); glow(p[0] + ou, p[1], 8.6); });
-    posts.push([p[0], p[1], 0.4]);
+    posts.push([p[0], p[1], 0.4]); oc(p[0], p[1], 0.45);
   });
 
   /* ---- the customer lot: pylon, lamps and Teo's wrecker out front (as before), a few customer stalls ---- */
@@ -28103,18 +28111,238 @@ function placeTowBuild(ch, st, M, B, Bs, Be, Bg, Bl) {
   posts.push([pyu, pyv, 0.7]);
   [-1, 1].forEach(function (sg) { var pu = sg * 18, pv = -9.5; box(pu - 0.12, pu + 0.12, pv - 0.12, pv + 0.12, 0, 7.2, steel); box(pu - 0.18, pu + 0.18, pv - 0.9, pv + 0.1, 7.1, 7.3, steel); sBox(Be, st, pu - 0.15, pu + 0.15, pv - 0.85, pv + 0.05, 7.08, 7.1, [1, 0.95, 0.82]); posts.push([pu, pv, 0.5]); glow(pu, pv - 0.4, 7.0); });
   for (k = 0; k < 3; k++) flat(-14.5 + k * 2.75, -14.44 + k * 2.75, -6.5, -1.0, 0.05, [0.9, 0.9, 0.85]);
-  // Teo's own wrecker, parked nose-out on the lot by the office
-  var tu2 = 18.3, tv2 = -11.6;
-  cab(tu2, tv2 + 2.5, yel, 2.5); box(tu2 - 0.5, tu2 + 0.5, tv2 + 2.5, tv2 + 7.2, 0.6, 1.0, dark); box(tu2 - 1.22, tu2 + 1.22, tv2 + 2.5, tv2 + 5.6, 1.0, 2.2, yel);
-  beam([tu2, tv2 + 3.4, 2.2], [tu2, tv2 + 6.6, 3.0], 0.32, 0.32, steel); box(tu2 - 0.06, tu2 + 0.06, tv2 + 6.5, tv2 + 6.6, 1.3, 3.0, dark);
-  box(tu2 - 0.9, tu2 + 0.9, tv2 + 7.0, tv2 + 7.9, 0.35, 0.55, dark);
-  [[-1.05, tv2 + 4.6], [1.05, tv2 + 4.6], [-1.05, tv2 + 5.9], [1.05, tv2 + 5.9]].forEach(function (w) { box(tu2 + w[0] - 0.18, tu2 + w[0] + 0.18, w[1] - 0.5, w[1] + 0.5, 0, 1.0, [0.05, 0.05, 0.06]); });
-  posts.push([tu2, tv2 + 1.2, 1.4], [tu2, tv2 + 3.6, 1.4], [tu2, tv2 + 6.2, 1.4]);
   st.posts = posts;
   addMesh(ch, B.build(), M.wall); addMesh(ch, Bs.build(), M.shiny); addMesh(ch, Be.build(), M.emis); addMesh(ch, Bl.build(), M.lot);
   var gg = Bg.build(); if (gg) { var gm = addMesh(ch, gg, M.glass); if (gm) gm.renderOrder = 3; }
   if (glows.length) { var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(glows, 3)); var pts = new T.Points(pg, MAT.glow); pts.frustumCulled = false; ch.group.add(pts); }
 }
+/* @module world/tow_jobs.js | World | Teo's yard you can drive into, and Teo's tow jobs (v79) */
+/* =====================================================================
+   H6u. INSIDE TEO'S YARD, AND TOW JOBS.
+   The gate stands open: turn off the customer lot into the driveway and you are inside a 120 x 90 m gravel yard.
+   Inside, the car (or the walker) collides with the fence and everything parked in there (st.tob, filled by the
+   builder in world/tow_yard.js), much like the airfield does (rd.lot).
+   Tow jobs: on foot, at the office door, E takes a call from Teo. You get the tow pickup, drive to the broken-down
+   car up the road, stop by it and press Enter to hook it up. It hangs off the back on the wheel lift (a trailer that
+   follows the hitch), so you drive slower. Bring it home, into the yard, onto the marked empty stall, Enter to drop it.
+   The drive home is long when the car is far up Route 5 (the highways are one-way loops), so U skips it, like a taxi.
+   ===================================================================== */
+var TOWL = { on: false, seen: false, foot: false };
+var TOWJ = { on: false, phase: '', R: null, beam: null, n: 0, dropped: [], away: 0, navT: 0, cam: 1 };
+var _tl = {}, _tw = {};
+try { TOWJ.n = +(localStorage.getItem('mm_tows') || 0) || 0; } catch (e) {}
+
+function towIn(u, v) { var Y = TOWY; return u > Y.u0 && u < Y.u1 && v > -0.2 && v < Y.v1; }
+function towMouth(u) { return u > TOWY.gate0 + 0.25 && u < TOWY.gate1 - 0.25; }
+
+/* ---------- driving in and out ---------- */
+function towLocate(r, c) {
+  var st = PLACE.tow;
+  if (!st || !st.tob || PLY.mode !== 'car' || rd.lot) { if (!rd.lot) TOWL.on = false; return; }
+  if (r.id !== st.rid && !TOWL.on) return;
+  var dx = c.x - st.cx, dz = c.z - st.cz; if (dx * dx + dz * dz > 170 * 170) { TOWL.on = false; return; }
+  stLocal(st, c.x, c.z, _tl); var u = _tl.u, v = _tl.v;
+  if (!TOWL.on) {
+    if (r.id === st.rid && towMouth(u) && v > -4) rd.gapR = true;                 // the lot's edge opens onto the gate
+    if (towMouth(u) && v > -0.6) { TOWL.on = true; if (!TOWL.seen) { TOWL.seen = true; toast("Teo's Tow & Salvage · tow jobs at the office door (E on foot)", 'good'); } }
+    else return;
+  } else if (v < -1.6) { TOWL.on = false; return; }
+  rd.lot = true; rd.gapR = true; rd.gapL = true; rd.sx = 0; rd.lane = 0; rd.sl = 0;
+  rd.y = st.y + 0.05;
+}
+function towCollide(Rr, foot) {
+  var st = PLACE.tow, c = car, s = Math.sin(c.th), co = Math.cos(c.th), wvx = c.vx * s + c.vy * co, wvz = c.vx * co - c.vy * s;
+  stLocal(st, c.x, c.z, _tl);
+  var u = _tl.u, v = _tl.v, R = Rr || 2.2, worst = 0, hit = false, i, Y = TOWY;
+  var vu = wvx * st.fx + wvz * st.fz, vv = wvx * st.ox + wvz * st.oz;
+  function push(nu, nv, pen) { u += nu * pen; v += nv * pen; hit = true; var vn = vu * nu + vv * nv; if (vn < 0) { worst = Math.max(worst, -vn); vu -= nu * vn * 1.3; vv -= nv * vn * 1.3; } }
+  var m = foot ? 0.4 : 1.1;
+  if (u < Y.u0 + m) push(1, 0, Y.u0 + m - u); if (u > Y.u1 - m) push(-1, 0, u - Y.u1 + m);
+  if (v > Y.v1 - m) push(0, -1, v - Y.v1 + m);
+  if (v < m) {                                                         // the front fence, open only at the gate
+    var lo = Y.gate0 + m, hi = Y.gate1 - m;
+    if (u > lo && u < hi) { /* in the gate */ }
+    else if (v > -0.4) { if (u > Y.gate0 - R && u < lo && v < 0.5) push(1, 0, lo - u); else if (u < Y.gate1 + R && u > hi && v < 0.5) push(-1, 0, u - hi); else push(0, 1, m - v); }
+    else { if (u < lo) push(1, 0, lo - u); if (u > hi) push(-1, 0, u - hi); }
+  }
+  var B = st.tob.box, C = st.tob.cir;
+  for (i = 0; i < B.length; i++) {
+    var b = B[i], qu = clamp(u, b[0], b[1]), qv = clamp(v, b[2], b[3]), du = u - qu, dv = v - qv, d = Math.hypot(du, dv);
+    if (d >= R) continue;
+    if (d < 1e-3) { var e = [u - b[0], b[1] - u, v - b[2], b[3] - v], mn = Math.min.apply(null, e), k = e.indexOf(mn); push(k === 0 ? -1 : k === 1 ? 1 : 0, k === 2 ? -1 : k === 3 ? 1 : 0, mn + R); }
+    else push(du / d, dv / d, R - d);
+  }
+  for (i = 0; i < C.length; i++) { var q = C[i], du2 = u - q[0], dv2 = v - q[1], d2 = Math.hypot(du2, dv2), rr = q[2] + R; if (d2 < rr && d2 > 1e-3) push(du2 / d2, dv2 / d2, rr - d2); }
+  for (i = 0; i < TOWJ.dropped.length; i++) { var dp = TOWJ.dropped[i]; if (dp.st !== st) continue; var du3 = u - dp.u, dv3 = v - dp.v, d3 = Math.hypot(du3, dv3), r3 = 1.9 + R; if (d3 < r3 && d3 > 1e-3) push(du3 / d3, dv3 / d3, r3 - d3); }
+  if (!hit) return;
+  stWorld(st, u, v, _tw); c.x = _tw.x; c.z = _tw.z;
+  if (foot) return;
+  wvx = vu * st.fx + vv * st.ox; wvz = vu * st.fz + vv * st.oz;
+  c.vx = wvx * s + wvz * co; c.vy = wvx * co - wvz * s; c.scrape = 0.25;
+  if (worst > 2) onCrash(worst);
+}
+function towFoot(c) {                                                  // true while the walker is in the yard or its driveway
+  var st = PLACE.tow; if (!st || !st.tob) return false;
+  var dx = c.x - st.cx, dz = c.z - st.cz; if (dx * dx + dz * dz > 170 * 170) { TOWL.foot = false; return false; }
+  stLocal(st, c.x, c.z, _tl); var u = _tl.u, v = _tl.v;
+  var inside = towIn(u, v) || (towMouth(u) && v > -2.5 && TOWL.foot);
+  if (!inside) { if (!(towMouth(u) && v > -0.6)) { TOWL.foot = false; return false; } }
+  TOWL.foot = true;
+  if (v < -2.5) { TOWL.foot = false; return false; }
+  towCollide(FOOT.rad, true);
+  rd.y = st.y + 0.05;
+  return true;
+}
+
+/* ---------- tow jobs ---------- */
+var TOW_CALLS = [
+  ['A broken-down sedan', 'sedan', 'Engine quit on the shoulder. The driver is waiting at the diner.'],
+  ['A hatchback with a flat', 'hatch', 'Two flat tires. Somebody found every pothole on Route 5.'],
+  ['An abandoned coupe', 'coupe', 'Parked on the shoulder for three days. The highway patrol wants it gone.'],
+  ['A pickup out of gas', 'pickup', 'Out of gas and out of luck. Bring it in, the owner will meet you at the yard.'],
+  ['A car with a smoking engine', 'sedan', 'Smoke everywhere, nobody hurt. Tow it in before it gets dark.'],
+  ['A muscle car in a ditch', 'muscle', 'Slid off at the curve. The owner says it was a squirrel.']
+];
+var TOW_COLS = [0xb8bcc2, 0x6e1c1c, 0x2c4f86, 0xe9ebef, 0x2a2d33, 0x3d6b45, 0x7a3fa0];
+function towOffice() {                                                 // standing at the office door
+  var st = PLACE.tow; if (!st || PLY.mode !== 'foot') return false;
+  stLocal(st, car.x, car.z, _tl); return _tl.u > 1 && _tl.u < 8.5 && _tl.v > -6 && _tl.v < 0.5;
+}
+function towCanStart() { return !TOWJ.on && !(typeof STORY !== 'undefined' && STORY.mis) && !(typeof JOB !== 'undefined' && JOB.on) && !(typeof AFM !== 'undefined' && AFM.on) && !pursuitOn(); }
+function towStart() {
+  var st = PLACE.tow; if (!st || !towCanStart()) return false;
+  var r = ROADS[st.rid], k = Math.floor(Math.random() * TOW_CALLS.length), call = TOW_CALLS[k];
+  var sB = routeS(st.s, 900 + Math.random() * 1700), ra = roadAt(sB, {}), d = -(LANE0 + NLANE * LANE_W + 1.9);
+  TOWJ.on = true; TOWJ.phase = 'go'; TOWJ.call = call; TOWJ.t = 0; TOWJ.away = 0; TOWJ.navT = 0; TOWJ.stall = null;
+  TOWJ.ti = storyTi(call[1]); if (TOWJ.ti < 0) TOWJ.ti = storyTi('sedan');
+  TOWJ.col = TOW_COLS[Math.floor(Math.random() * TOW_COLS.length)];
+  TOWJ.bx = ra.x + ra.nx * d; TOWJ.bz = ra.z + ra.nz * d; TOWJ.bth = ra.h + (Math.random() - 0.5) * 0.25; TOWJ.sB = sB;
+  // the broken-down car
+  if (!TOWJ.R || TOWJ.R.ti !== TOWJ.ti) { if (TOWJ.R) { scene.remove(TOWJ.R.g); if (TOWJ.R.dispose) TOWJ.R.dispose(); } TOWJ.R = skinCarBuild(TOWJ.ti); TOWJ.R.ti = TOWJ.ti; }
+  skinApply(TOWJ.R, skinDef(), TOWJ.col, 0); scene.add(TOWJ.R.g);
+  TOWJ.tx = TOWJ.bx; TOWJ.tz = TOWJ.bz; TOWJ.tth = TOWJ.bth; TOWJ.ty = ra.y;
+  towPlaceMesh(0);
+  // the tow pickup, on the lot in front of the office
+  var ti = storyTi('pickup'); if (ti < 0) ti = storyTi('sedan');
+  placeCar(st.s + 4, -(ST_FRONT - 8), 0); cheatCar(ti, 0xd9c24a); placeCar(st.s + 4, -(ST_FRONT - 8), 0);
+  if (!TOWJ.beam) TOWJ.beam = jobMakeBeam(); jobPutBeam(TOWJ.beam, sB, 0xf0c53a); TOWJ.beam.position.x = TOWJ.bx; TOWJ.beam.position.z = TOWJ.bz;
+  toast('Tow call · ' + call[0] + ' · ' + call[2], 'good');
+  return true;
+}
+function towEnd(ok, why) {
+  if (!TOWJ.on) return;
+  TOWJ.on = false; TOWJ.phase = '';
+  if (TOWJ.beam) TOWJ.beam.visible = false;
+  if (!ok) { if (TOWJ.R) TOWJ.R.g.visible = false; toast(why || 'Tow job cancelled', 'bad'); }
+  towHud('');
+}
+function towPlaceMesh(lift) {                                          // the hooked (or waiting) car, front wheels up on the lift
+  var R = TOWJ.R; if (!R) return;
+  R.g.visible = true; R.g.position.set(TOWJ.tx, TOWJ.ty + 0.02, TOWJ.tz);
+  R.g.rotation.set(0, TOWJ.tth, 0); if (lift) { R.g.rotateX(-0.09); R.g.position.y += 0.28; }
+}
+function towTrail(dt) {                                                // the hooked car follows the hitch like a trailer
+  var s = Math.sin(car.th), co = Math.cos(car.th), hl = (HERO.hl || 2.2) + 0.35;
+  var hx = car.x - s * hl, hz = car.z - co * hl;
+  var dx = hx - TOWJ.tx, dz = hz - TOWJ.tz, L = Math.hypot(dx, dz) || 1, gap = 2.35;
+  TOWJ.tx = hx - dx / L * gap; TOWJ.tz = hz - dz / L * gap; TOWJ.tth = Math.atan2(dx, dz);
+  TOWJ.ty += ((rd.y || TOWJ.ty) - TOWJ.ty) * Math.min(1, dt * 8);
+  towPlaceMesh(1);
+  if (car.vx > 31) car.vx -= (car.vx - 31) * Math.min(1, dt * 2.5);                     // heavier: about 110 km/h tops
+}
+function towStallPos(st) {
+  if (!TOWJ.stall) { var S = st.tob.stalls, best = null, bd = 1e9; S.forEach(function (p) { var taken = TOWJ.dropped.some(function (q) { return q.st === st && q.u === p[0] && q.v === p[1]; }); var d = Math.abs(p[0] - TOWY.gate1) + p[1] * 0.6; if (!taken && d < bd) { bd = d; best = p; } }); TOWJ.stall = best || [TOWY.gate1 + 4, 12]; }
+  return TOWJ.stall;
+}
+function towNav() {
+  var st = PLACE.tow, r = navRoute(rd.s, st.s);
+  TOWJ.nav = r; TOWJ.skipOK = (!r || r.dist > 3500) && !pursuitOn() && PLY.mode === 'car' && !TOWL.on;
+  if (TOWJ.beam) { TOWJ.beam.visible = true; var gw = stWorld(st, (TOWY.gate0 + TOWY.gate1) / 2, -4, {}); TOWJ.beam.position.set(gw.x, st.y, gw.z); jobBeamColor(TOWJ.beam, 0xf0c53a); }
+}
+function towFrame(dt) {
+  var st = PLACE.tow;
+  TOWJ.cam += ((TOWJ.on && TOWJ.phase === 'tow' && PLY.mode === 'car' ? 2.05 : 1) - TOWJ.cam) * Math.min(1, dt * 2);
+  // dropped cars stay in their stalls while you are near
+  for (var i = TOWJ.dropped.length - 1; i >= 0; i--) { var dp = TOWJ.dropped[i]; if (Math.hypot(car.x - dp.R.g.position.x, car.z - dp.R.g.position.z) > 700) { scene.remove(dp.R.g); if (dp.R.dispose) dp.R.dispose(); TOWJ.dropped.splice(i, 1); } }
+  if (!TOWJ.on || !st) return;
+  if (inMenu || paused) return;
+  TOWJ.t += dt;
+  if (PLY.mode !== 'car') { TOWJ.away += dt; if (TOWJ.away > 30) { towEnd(false, 'You left the tow truck. Job cancelled'); return; } } else TOWJ.away = 0;
+  if (typeof STORY !== 'undefined' && STORY.mis) { towEnd(false, 'Tow job cancelled'); return; }
+  var b = TOWJ.beam; if (b && b.visible) { b.userData.ring.scale.setScalar(1 + 0.05 * Math.sin(TOWJ.t * 4)); var bd = Math.hypot(b.position.x - camera.position.x, b.position.z - camera.position.z); b.scale.setScalar(clamp(bd / 160, 1, 6)); }
+  var sp = Math.hypot(car.vx, car.vy);
+  if (TOWJ.phase === 'go') {
+    var dg = Math.hypot(car.x - TOWJ.bx, car.z - TOWJ.bz);
+    towHud('Tow call · ' + TOWJ.call[0] + ' · ' + fmtDist(dg) + (dg < 15 ? ' · stop next to it, then Enter' : ''));
+    return;
+  }
+  if (TOWJ.phase === 'tow') {
+    towTrail(dt);
+    if (TOWL.on) {
+      var sp2 = towStallPos(st), w = stWorld(st, sp2[0], sp2[1], {});
+      if (b) { b.visible = true; b.position.set(w.x, st.y, w.z); jobBeamColor(b, 0x58e0a0); }
+      var dd = Math.hypot(TOWJ.tx - w.x, TOWJ.tz - w.z);
+      towHud('Drop it in the marked stall' + (dd < 3.6 ? (sp < 2 ? ' · Enter to unhook' : ' · stop') : ' · ' + fmtDist(dd)));
+      return;
+    }
+    TOWJ.navT -= dt; if (TOWJ.navT <= 0) { TOWJ.navT = 0.5; towNav(); }
+    var r = TOWJ.nav, txt = "Tow it to Teo's yard";
+    if (r && r.legs.length) { var L = r.legs[0], rel = jobDs(L.sIn, rd.s); txt += !jobFar(rel) && rel >= 0 ? ' · exit to ' + L.to.name + ' in ' + fmtDist(rel) : ' · ' + fmtDist(r.dist); }
+    else if (r) txt += ' · ' + fmtDist(r.dist) + (r.dist < 400 ? ' · in through the open gate' : '');
+    if (TOWJ.skipOK) txt += ' · U skips the drive';
+    towHud(txt);
+  }
+}
+function towSkip() {
+  if (!TOWJ.on || TOWJ.phase !== 'tow' || !TOWJ.skipOK || TOWL.on) return false;
+  var st = PLACE.tow, f = $('cutFade'); TOWJ.skipOK = false;
+  f.style.transition = 'opacity 0.5s ease'; f.style.opacity = '1'; $('cut').hidden = false;
+  setTimeout(function () {
+    var s0 = routeS(st.s, -420); streamChunks(s0, 99); placeCar(s0, -(LANE0 + LANE_W * (NLANE - 0.5)), 16); streamChunks(s0, 99);
+    var s = Math.sin(car.th), co = Math.cos(car.th); TOWJ.tx = car.x - s * 5.5; TOWJ.tz = car.z - co * 5.5; TOWJ.tth = car.th; TOWJ.ty = rd.y;
+    f.style.opacity = '0'; setTimeout(function () { if (!CUT.on) $('cut').hidden = true; }, 500);
+  }, 550);
+  return true;
+}
+function towPrompt() {
+  if (!started || inMenu) return null;
+  if (towOffice() && towCanStart()) return { k: 'E', t: 'Take a tow call from Teo · tows so far: ' + TOWJ.n };
+  if (!TOWJ.on || PLY.mode !== 'car') return null;
+  var sp = Math.hypot(car.vx, car.vy);
+  if (TOWJ.phase === 'go' && Math.hypot(car.x - TOWJ.bx, car.z - TOWJ.bz) < 15 && sp < 4) return { k: 'Enter', t: 'Hook it up' };
+  if (TOWJ.phase === 'tow' && TOWL.on && TOWJ.stall) { var w = stWorld(PLACE.tow, TOWJ.stall[0], TOWJ.stall[1], {}); if (Math.hypot(TOWJ.tx - w.x, TOWJ.tz - w.z) < 3.6 && sp < 2) return { k: 'Enter', t: 'Unhook it here' }; }
+  return null;
+}
+function towInteract() {
+  if (towOffice() && towCanStart()) { towStart(); return true; }
+  var p = towPrompt(); if (!p || p.k !== 'Enter') return false;
+  if (TOWJ.phase === 'go') {
+    TOWJ.phase = 'tow'; TOWJ.navT = 0;
+    var s = Math.sin(car.th), co = Math.cos(car.th); TOWJ.tx = car.x - s * 5.5; TOWJ.tz = car.z - co * 5.5; TOWJ.ty = rd.y;
+    thump(0.25); toast('Hooked · it rides on the wheel lift now, take the curves easy', 'good');
+    return true;
+  }
+  if (TOWJ.phase === 'tow') {                                          // unhook: the car stays in its stall
+    var st = PLACE.tow, sp = TOWJ.stall, w = stWorld(st, sp[0], sp[1], {});
+    TOWJ.tx = w.x; TOWJ.tz = w.z; TOWJ.tth = Math.atan2(st.ox, st.oz); TOWJ.ty = st.y + 0.05; towPlaceMesh(0);
+    TOWJ.dropped.push({ R: TOWJ.R, st: st, u: sp[0], v: sp[1] }); TOWJ.R = null;
+    var pay = 260 + Math.round(Math.min(900, TOWJ.t * 2.2) / 10) * 10;
+    cashAdd(pay); TOWJ.n++; try { localStorage.setItem('mm_tows', String(TOWJ.n)); } catch (e) {}
+    toast('Tow delivered · +' + money(pay) + ' · Teo says thanks (' + TOWJ.n + (TOWJ.n === 1 ? ' tow)' : ' tows)'), 'good');
+    if (TOWJ.n === 10) toast('Ten tows! Teo painted your name on the shop door', 'good');
+    towEnd(true);
+    return true;
+  }
+  return false;
+}
+function towHud(txt) {
+  var e = $('towHud');
+  if (!e) { e = document.createElement('div'); e.id = 'towHud'; e.style.cssText = 'position:fixed;top:calc(112px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:600 14px/1.2 var(--display);letter-spacing:.16em;text-transform:uppercase;color:#f0c53a;text-shadow:0 1px 3px rgba(0,0,0,.7);text-align:center;pointer-events:none;z-index:6;max-width:92vw'; document.body.appendChild(e); }
+  e.textContent = txt; e.hidden = !txt;
+}
+window.addEventListener('keydown', function (e) { if (e.code !== 'KeyU' || e.repeat || inMenu || paused) return; if (towSkip()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+ENGINE.system('camera', 'World/tow jobs', 520, function (F) { if (started) towFrame(F.dt); });
+window.__tow = { TOWL: TOWL, TOWJ: TOWJ, towStart: towStart, towInteract: towInteract, towPrompt: towPrompt, towSkip: towSkip, towEnd: towEnd };
 /* @module online/crew.js | Online | co-op jobs */
 /* =====================================================================
    H6r. CREW: co-op jobs with a friend on the highway.
@@ -30744,6 +30972,7 @@ function locateCar() {
   rd.wl = r.wallL0; rd.wr = r.wallR0 + (st || tr ? 0 : ra.xr + rd.sx);
   rd.gapL = (st || tr) ? cityGapAt(r, sl2, 1) : (r.kind === 'ramp' && railGap(r, 1, sl2)); rd.gapR = (st || tr) ? cityGapAt(r, sl2, -1) : (r.kind !== 'ramp' && railGap(r, -1, sl2));
   if (typeof aflLocate === 'function') aflLocate(r, c);                                  // v72: the airport gate and the airfield
+  if (typeof towLocate === 'function') towLocate(r, c);                                  // v79: Teo's yard
   if (BMX.ready && !tr && r.id === BMX.host && rd.d < -(WALL_R - 0.5) && bmxIn(c.x, c.z, 2)) { rd.y = bmxSurf(c.x, c.z, bmxGroundY(c.x, c.z)); rd.sl = 0; }
   if (tr && r.feats && r.feats.length) rd.y += bmxBankY(r, rd.s - r.base, rd.d);          // up the face of a berm, not inside it
   rd.lane = st ? (rd.d < 0 ? 1 : 0) : clamp(Math.round((-rd.d - LANE0) / LANE_W - 0.5), 0, NLANE - 1);
@@ -30754,7 +30983,7 @@ var _bmxLk = false;
 
 function collideRoad() {
   if (rd.trail) { bmxWalls(); return; }
-  if (rd.lot) { aflCollide(); return; }
+  if (rd.lot) { if (typeof TOWL !== 'undefined' && TOWL.on) towCollide(); else aflCollide(); return; }
   var c = car, m = carMass(), Iz = c.Iz;
   var s = Math.sin(c.th), co = Math.cos(c.th);
   var wvx = c.vx * s + c.vy * co, wvz = c.vx * co - c.vy * s;
@@ -30986,8 +31215,9 @@ function updateCamera(dt, ix, iy, iz, ith, orbit) {
     cs.yaw = springAngle(cs, 'yaw', 'yawV', tyaw, bkCam ? 3.4 : 5.2, dt);
     var yaw = cs.yaw + Math.PI * cs.backAmt;
     cs.dist = damp(cs.dist, clamp(car.axS * 0.04, -0.6, 0.7), 4, dt);
-    var dist = (CFG.chaseDist + cs.dist) * (1 + 0.1 * sp01) * (ACAR.cam || 1);
-    wantPos.set(ix - Math.sin(yaw) * dist, cy + (CFG.chaseHeight + 0.2 * sp01) * (1 + ((ACAR.cam || 1) - 1) * 0.8), iz - Math.cos(yaw) * dist);
+    var tk = typeof TOWJ !== 'undefined' ? TOWJ.cam || 1 : 1;                                   // v79: pulled back while towing a car
+    var dist = (CFG.chaseDist + cs.dist) * (1 + 0.1 * sp01) * (ACAR.cam || 1) * tk;
+    wantPos.set(ix - Math.sin(yaw) * dist, cy + (CFG.chaseHeight + 0.2 * sp01) * (1 + ((ACAR.cam || 1) - 1) * 0.8) * (1 + (tk - 1) * 1.4), iz - Math.cos(yaw) * dist);
     lookT.set(ix + Math.sin(yaw) * 5, cy + 1.1 + csl * 5 * (1 - cs.backAmt * 2), iz + Math.cos(yaw) * 5);
     m4.lookAt(wantPos, lookT, UP); wantQuat.setFromRotationMatrix(m4);
     qRoll.setFromAxisAngle(Z, bkCam ? -(HERO.lean || 0) * 0.1 : 0.012 * car.w * sp01); wantQuat.multiply(qRoll);
@@ -31349,7 +31579,8 @@ function footStep(dt) {
   // at a store: the building and its fittings decide where you can walk; everywhere else the road does
   var stF = STORES.length ? storeAt(c.x, c.z, 40) : null, atSt = false;
   if (stF) { stLocal(stF, c.x, c.z, _fsl); atSt = _fsl.v > -1.3 && Math.abs(_fsl.u) < ST_W / 2 + 0.7; }
-  if (atSt) {
+  if (typeof towFoot === 'function' && towFoot(c)) { PLY.store = null; }                 // v79: walking in Teo's yard
+  else if (atSt) {
     storeCollideFoot(stF, FOOT.rad); if (typeof storeFootNpcs === 'function') storeFootNpcs(stF);
     locateCar();
     stLocal(stF, c.x, c.z, _fsl); PLY.store = _fsl.v > 0.25 && Math.abs(_fsl.u) < ST_W / 2 ? stF : null;
@@ -31845,6 +32076,7 @@ function footHud() {
   var spr = storePrompt(); if (spr) { $('prompt').hidden = false; setText('promptKey', spr.k); setText('promptTxt', spr.t); }
   var sfp = typeof safePrompt === 'function' ? safePrompt() : null; if (sfp) { $('prompt').hidden = false; setText('promptKey', sfp.k); setText('promptTxt', sfp.t); }
   var ptp = typeof ptPrompt === 'function' ? ptPrompt() : null; if (ptp) { $('prompt').hidden = false; setText('promptKey', ptp.k); setText('promptTxt', ptp.t); }
+  var twp = typeof towPrompt === 'function' ? towPrompt() : null; if (twp) { $('prompt').hidden = false; setText('promptKey', twp.k); setText('promptTxt', twp.t); }
   var arp = typeof airPrompt === 'function' ? airPrompt() : null; if (arp) { $('prompt').hidden = false; setText('promptKey', arp.k); setText('promptTxt', arp.t); }
   var bxp = typeof bmxPrompt === 'function' ? bmxPrompt() : null; if (bxp) { $('prompt').hidden = false; setText('promptKey', bxp.k || '·'); setText('promptTxt', bxp.t); }
   setText('objective', ob); $('objective').hidden = !ob || !foot;
@@ -32313,6 +32545,7 @@ function heroSyncVisibility() {
 
 /* ---------- the key that does things ---------- */
 function interact() {
+  if (typeof towInteract === 'function' && towInteract()) return;
   if (typeof airInteract === 'function' && airInteract()) return;
   if (typeof bmxInteract === 'function' && bmxInteract()) return;
   if (typeof ptInteract === 'function' && ptInteract()) return;
@@ -35642,7 +35875,7 @@ var FAV = [
       say: [['jules', 'Black sedan, drives like my grandmother.'], ['danny', 'Your grandmother drove like a maniac.'], ['jules', 'Exactly. Don’t get close.']] },
       { t: 'goto', dist: 500, label: 'Pull over so Jules can take photos' }],
     outro: spOutro('jules', [['jules', 'A storage unit. Rented under his mother’s name. Boxes and boxes.'], ['danny', 'More ledgers?'], ['jules', 'More something. You didn’t see this, I didn’t see this.'], ['danny', 'I’m going to tell Brooks.'], ['jules', '…Yeah. I know.']], 'hunch') },
-  { id: 'f6', who: 'teo', need: 6, title: 'Parts Run', time: 'day', car: ['pickup', 0xd9c24a], pay: 2200,
+  { id: 'f6', who: 'teo', need: 7, title: 'Parts Run', time: 'day', car: ['pickup', 0xd9c24a], pay: 2200,
     blurb: 'Teo’s fixing the yard back up. Four stops, one afternoon, no excuses.',
     intro: spIntro('teo', 'Parts Run', [['teo', 'I’m getting the yard back on its feet. Honest money this time.'], ['danny', 'Good. What do you need?'], ['teo', 'Junkyard, tire shop, the radiator guy, and back. The radiator guy closes at four and he doesn’t open for anybody.'], ['danny', 'Not even you?'], ['teo', 'Especially not me.']], ['pickup', 0xd9c24a]),
     steps: [{ t: 'multi', stops: [700, 850, 900, 800], names: ['the junkyard', 'the tire shop', 'the radiator guy', 'the tow yard'], time: 235, label: 'Pick up Teo’s parts', late: 'The radiator guy locked up for the day.',
@@ -35659,7 +35892,43 @@ var FAV = [
     intro: spIntro('brooks', 'Witness', [['brooks', 'Hale’s trial starts in the morning. My key witness is his old dispatcher, and she’s scared.'], ['danny', 'Of what? Hale’s in a cell.'], ['brooks', 'Hale is. A few of his cops aren’t, yet. They’ll try to stop her car tonight.'], ['danny', 'So I drive her.'], ['brooks', 'You drive her, you lose them, and you get her to the courthouse. Then this is over.']], ['police', 0x23262c]),
     steps: [{ t: 'job', job: 'getaway', tier: { n: 'The witness', heat: 3, dist: 5000, pay: 0 }, label: 'Pick up the witness, lose the crooked cops, reach the courthouse',
       say: [['brooks', 'Those aren’t my units chasing you. Don’t stop for them.'], ['danny', 'Wasn’t planning to.'], ['brooks', 'For once, I’m glad.']] }],
-    outro: spOutro('brooks', [['brooks', 'She testified for six hours. Every name in that ledger.'], ['danny', 'And the cops who chased us?'], ['brooks', 'Suspended, pending charges. You did good, Vance.'], ['danny', 'Don’t tell anyone. It’ll ruin my reputation.']], 'talk') }
+    outro: spOutro('brooks', [['brooks', 'She testified for six hours. Every name in that ledger.'], ['danny', 'And the cops who chased us?'], ['brooks', 'Suspended, pending charges. You did good, Vance.'], ['danny', 'Don’t tell anyone. It’ll ruin my reputation.']], 'talk') },
+  { id: 'f9', who: 'teo', need: 2, title: 'Tow Truck Derby', time: 'day', car: ['pickup', 0xd9c24a], pay: 1800,
+    blurb: 'Once a year the tow companies race each other down Route 5. Teo has never won. Not once.',
+    intro: spIntro('teo', 'Tow Truck Derby', [['teo', 'Every year the tow companies race from the county line to the bridge. Bragging rights only.'], ['danny', 'Tow trucks. Racing.'], ['teo', 'Don’t laugh. Big Earl from Quick Hook has won six years in a row and he never lets me forget it.'], ['danny', 'So you want me to drive.'], ['teo', 'I want you to win. And then I want you to honk at Earl. Twice.']], ['pickup', 0xd9c24a]),
+    steps: [{ t: 'job', job: 'race', tier: { n: 'Tow Truck Derby', rivals: 3, kmh: 168, prize: 0, fee: 0, cars: ['pickup'] }, label: 'Win the Tow Truck Derby',
+      say: [['teo', 'Earl is the one in the green truck. He brakes late and he blocks.'], ['danny', 'So do I.'], ['teo', 'That’s why I asked you!']] }],
+    outro: spOutro('teo', [['teo', 'Seven years! Seven years I waited for that face Earl made.'], ['danny', 'Did you want me to honk twice or three times?'], ['teo', 'Every day, Danny. Every day for the rest of his life.']], 'hips') },
+  { id: 'f10', who: 'rosa', need: 4, title: 'The Critic', time: 'day', car: ['hatch', 0x6e8fa8], pay: 1600, at: { place: 'diner', back: 2600 }, outAt: 'diner',
+    blurb: 'A famous food critic’s car broke down on Route 5. Rosa needs her at the diner before the pie goes cold.',
+    intro: spIntro('rosa', 'The Critic', [['rosa', 'Danny! Margot Vale, the food critic, her car broke down two miles from the diner.'], ['danny', 'So call Teo.'], ['rosa', 'Teo is towing her car. You are driving her. Smoothly. Quickly. Pie is out of the oven in two minutes.'], ['danny', 'Smoothly and quickly don’t usually go together.'], ['rosa', 'Today they do.']], ['hatch', 0x6e8fa8]),
+    steps: [{ t: 'goto', at: 'diner', par: 100, time: 150, late: 'The pie went cold. Margot gave it two stars.', label: 'Get the critic to Rosa’s before the pie goes cold',
+      say: [['', 'The critic says: Is it always this fast around here?'], ['danny', 'Only when there’s pie.'], ['rosa', 'How far out are you? The pie is cooling!'], ['danny', 'Almost there. Tell the pie to hang on.']] }],
+    outro: [
+      { dur: 4.5, cam: [[-26, -5, 6, 1, 16, 3.5], [-18, -2, 4.4, 1, 16, 3]], fov: 44, fade: 'in',
+        act: { rosa: { at: [0.2, 18.0], to: [-1.2, 15.4], face: 'danny', pose: 'hips' }, danny: { at: [-6, 12.2], to: [-3.2, 14.2] } } },
+      { act: { rosa: { pose: 'talk' }, danny: { face: 'rosa' } },
+        lines: [['rosa', 'She ate two slices. Two! And she asked for the recipe.'], ['danny', 'Did you give it to her?'], ['rosa', 'Of course not. I’m not crazy. But she’s writing about us in Sunday’s paper.']] }
+    ] },
+  { id: 'f11', who: 'jules', need: 9, title: 'Night Flight', time: 'night', car: ['supercar', 0x6e1c1c], pay: 3200, at: { place: 'diner', back: -450 }, outAt: { place: 'diner', back: -450 },
+    blurb: 'Jules bets you can’t fly the night route over Teo’s yard and land without a scratch.',
+    intro: spIntro('jules', 'Night Flight', [['jules', 'When I was flying for Hale, there was one route I loved. Out over Teo’s yard at night, all the flood lights on.'], ['danny', 'And you want me to fly it.'], ['jules', 'I want to see if you can land it in the dark. Loser buys pie for a month.'], ['danny', 'Rosa gives me pie for free.'], ['jules', 'Then loser buys MY pie for a month.']], ['supercar', 0x6e1c1c]),
+    steps: [{ t: 'fly', over: 'tow', par: 300, label: 'Fly the night route over Teo’s yard and land at Leeward',
+      say: [['jules', 'Follow the rings. Teo’s yard is the bright one.'], ['danny', 'Everything is the bright one at night.'], ['jules', 'Then fly toward the biggest crane.']] }],
+    outro: spOutro('jules', [['jules', 'Not bad, Vance. Not bad at all.'], ['danny', 'Cherry or apple?'], ['jules', 'Apple. Every Tuesday. I’ll be there at noon.']], 'arms') },
+  { id: 'f12', who: 'brooks', need: 8, title: 'Fake Call', time: 'day', car: ['coupe', 0x2a2d33], pay: 2600, police: true, outAt: 'diner',
+    blurb: 'Someone called in a fake report with your plate number. Every cruiser in the county is looking for you.',
+    intro: spIntro('brooks', 'Fake Call', [['brooks', 'Danny, listen. Somebody called in your plate. Armed robbery, they said.'], ['danny', 'I was eating pie.'], ['brooks', 'I know. They don’t. I can’t call them off until I prove the call was fake.'], ['danny', 'So what do I do?'], ['brooks', 'Don’t get caught. Get to Rosa’s. I’ll meet you there with the recording.']], ['coupe', 0x2a2d33]),
+    steps: [{ t: 'lose', crime: 'getaway3', label: 'A fake report put every cruiser on you. Lose them',
+      say: [['brooks', 'Three cars behind you. Don’t hit any of them!'], ['danny', 'I’m trying not to hit anything!'], ['brooks', 'Try harder.']] },
+      { t: 'goto', at: 'diner', par: 300, label: 'Get to Rosa’s and wait for Brooks',
+      say: [['brooks', 'The call came from a pay phone by the harbor. Guess whose terminal is right next to it.'], ['danny', 'Hale. Again.']] }],
+    outro: [
+      { dur: 4.5, cam: [[-26, -5, 6, 1, 16, 3.5], [-18, -2, 4.4, 1, 16, 3]], fov: 44, fade: 'in',
+        act: { brooks: { at: [-0.6, 15.4], face: 'danny', pose: 'phone' }, danny: { at: [-6, 12.2], to: [-3, 14.0] } } },
+      { act: { brooks: { pose: 'talk' }, danny: { face: 'brooks' } },
+        lines: [['brooks', 'The recording is clear. A fake voice, a real pay phone, and Hale’s favorite driver standing next to it on the camera.'], ['danny', 'So I’m off the list?'], ['brooks', 'You’re off the list. Have some pie. You earned it.']] }
+    ] }
 ];
 function favDef(id) { for (var i = 0; i < FAV.length; i++) if (FAV[i].id === id) return FAV[i]; return null; }
 function favOpen(f) { return !!STORY.done[MIS[f.need].id]; }
