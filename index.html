@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Midnight Metro v80</title>
+<title>Midnight Metro v81</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -782,7 +782,7 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
 
   <div id="start">
     <div id="startCard">
-      <h1>Midnight <span>Metro</span></h1><div id="verTag">v80</div>
+      <h1>Midnight <span>Metro</span></h1><div id="verTag">v81</div>
       <div id="modeSw"><button type="button" data-mode="story" aria-pressed="false">Story mode</button><button type="button" data-mode="online" aria-pressed="true">Online</button></div>
       <div id="menuStats"></div>
       <div id="acct" class="local"><div id="acctTop"><img id="acctImg" alt="" hidden><div id="acctTxt"><div id="acctName">Guest</div><div id="acctStat">Saved in this browser.</div></div></div><div id="acctAct"></div></div>
@@ -20341,7 +20341,8 @@ function trafficPhysics(dt) {
     if (w.rid === undefined) w.rid = roadOfS(w.s || 0).id;
     var wr = ROADS[w.rid];
     locateRoad(wr, w.x, w.z, w.hint, _wl); w.hint = _wl.i; w.s = _wl.s; w.d = _wl.d;
-    var ra = roadAt(w.s, _ra); w.y = ra.y + (w.lift || 0);
+    var ra = roadAt(w.s, _ra); if (w.lot) { w.vx = w.vz = w.w = 0; w.vs = 0; continue; }          // a car left in the airfield or the tow yard stays where it was parked
+    w.y = ra.y + (w.lift || 0);
     var lim1 = -(wr.wallR0 - w.wid / 2 - 0.05), lim2 = wr.wallL0 - w.wid / 2 - 0.05;
     if (w.d > 0 && jumpOpp(wr)) { lim1 = MED + w.wid / 2 + 0.05; lim2 = WALL_R - w.wid / 2 - 0.05; }
     if (w.d < lim1 || w.d > lim2) {
@@ -31463,7 +31464,7 @@ function updateHud() {
   setText('gear', c.gearLabel);
   var man = typeof gearManual === 'function' && gearManual(); setCls('gear', 'man', man); setCls('gear', 'shiftNow', man && c.rpm > 6400 && c.gear < 6);
   var gp = typeof gearCan === 'function' && gearCan();
-  setHid('gearPad', !gp); setCls('app', 'gp', gp); setCls('gearPad', 'man', man);
+  hudLast.gpOn = true; setHid('gearPad', !gp); setCls('app', 'gp', gp); setCls('gearPad', 'man', man);
   setText('gearNum', c.gearLabel); setCls('gearNum', 'shiftNow', man && c.rpm > 6400 && c.gear < 6);
   setText('gearMode', man ? 'MANUAL' : 'AUTO');
   var lit = Math.round(c.rpm / REDLINE * segs.length);
@@ -31496,7 +31497,7 @@ function updateHud() {
 }
 
 /* ---------- plugged into the game system (core/engine.js) ---------- */
-ENGINE.system('pose', 'Interface/hud', 300, function (F) { if (F.active && F.carMode) { updateHud(); updateHorn(!!keys.KeyH); } });
+ENGINE.system('pose', 'Interface/hud', 300, function (F) { if (F.active && F.carMode) { updateHud(); updateHorn(!!keys.KeyH); } else if (hudLast.gpOn !== false) { hudLast.gpOn = false; $('gearPad').hidden = true; $('app').classList.remove('gp'); hudLast.gearPad_h = true; hudLast['appgp'] = false; } });
 
 /* @module actors/on_foot.js | Actors | walking, collisions, getting hit */
 /* =====================================================================
@@ -32553,9 +32554,19 @@ function cheatCar(ti, color) {
   carRoot.visible = true; PLY.seq = null; SEQ = null; PLY.obst = null;
   seqFinish({ kind: 'enter', pose: { x: car.x, z: car.z, th: car.th, y: rd.y }, ti: ti || 0 });
 }
+var _pl = {};
+function parkInLot(x, z) {                                    // off the road network: the airfield or Teo's yard (the road walls must not drag the car away)
+  if (typeof afIn === 'function' && AF.on) {
+    afL(x, z, _pl); if (afIn(x, z, 1)) return true;
+    if (AFL.ok && Math.abs(_pl.u - AFL.u) < AFL.w + 1 && _pl.v > AFL.ve - 1) return true;
+  }
+  var st = typeof PLACE !== 'undefined' ? PLACE.tow : null;
+  if (st && st.tob && typeof towIn === 'function') { stLocal(st, x, z, _pl); if (towIn(_pl.u, _pl.v)) return true; }
+  return false;
+}
 function makeParkedProp(p, ti, color, mine) {
   var t = VT[ti]; locate(p.x, p.z, rd.hint, _fl);
-  var w = { x: p.x, z: p.z, th: p.th, vx: 0, vz: 0, w: 0, ti: ti, len: t.len, wid: t.wid, mass: t.mass, color: color, age: -1e9, s: _fl.s, d: _fl.d, vs: 0, hint: -1, roll: 0, y: p.y, park: true };
+  var w = { x: p.x, z: p.z, th: p.th, vx: 0, vz: 0, w: 0, ti: ti, len: t.len, wid: t.wid, mass: t.mass, color: color, age: -1e9, s: _fl.s, d: _fl.d, vs: 0, hint: -1, roll: 0, y: p.y, park: true, lot: parkInLot(p.x, p.z) };
   TRAF.wrecks.push(w);
   if (mine) skinPropMake(w);
 }
