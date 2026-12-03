@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Midnight Metro v82</title>
+<title>Midnight Metro v83</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -808,7 +808,7 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
 
   <div id="start">
     <div id="startCard">
-      <h1>Midnight <span>Metro</span></h1><div id="verTag">v82</div>
+      <h1>Midnight <span>Metro</span></h1><div id="verTag">v83</div>
       <div id="modeSw"><button type="button" data-mode="story" aria-pressed="false">Story mode</button><button type="button" data-mode="online" aria-pressed="true">Online</button></div>
       <div id="menuStats"></div>
       <div id="acct" class="local"><div id="acctTop"><img id="acctImg" alt="" hidden><div id="acctTxt"><div id="acctName">Guest</div><div id="acctStat">Saved in this browser.</div></div></div><div id="acctAct"></div></div>
@@ -25827,6 +25827,7 @@ function storeSolids(st) {
   } else if (t === 'gun') {
     S.push([-8.6, 1.6, 3.2, 4.1, 0, 1.0, 'case']); S.push([-W / 2 + 0.25, -W / 2 + 0.6, 1.4, D - 1.2, 0, 2.6, 'wall']);
     S.push([-W / 2 + 0.25, 3.0, D - 0.7, D - 0.25, 0, 2.6, 'wall']); S.push([-7.6, -3.4, 7.6, 9.0, 0, 1.4, 'gond']); S.push([3.6, 9.4, 8.4, 9.3, 0, 1.0, 'case']);
+    S.push([3.3, W / 2 - 0.25, D - 0.6, D - 0.25, 0, 2.7, 'wall']);
   }
   return S;
 }
@@ -26133,6 +26134,22 @@ function storeBuild(ch, st) {
     for (u = -W / 2 + 0.6; u < 2.6; u += 0.34) { sBox(Bs, st, u, u + 0.07, D - 0.78, D - 0.7, 0.9, 2.1, [0.1, 0.1, 0.11]); sBox(Bs, st, u - 0.03, u + 0.1, D - 0.79, D - 0.7, 0.9, 1.2, [0.38, 0.28, 0.18]); }
     for (v = 2.0; v < D - 1.6; v += 0.6) sBox(Bs, st, -W / 2 + 0.62, -W / 2 + 0.68, v, v + 0.4, 1.4, 1.6, [0.12, 0.12, 0.13]);
     gondola(-5.5, 7.6, 9.0, 1.4, 4.2, 'box');
+    // the melee wall: a pegboard on the back wall with every melee weapon the counter sells hanging on it
+    sBox(B, st, 3.3, W / 2 - 0.3, D - 0.42, D - 0.25, 0.75, 2.7, [0.55, 0.42, 0.28]);
+    sBox(Be, st, 3.3, W / 2 - 0.3, D - 0.44, D - 0.42, 2.55, 2.68, stHex(T0.acc));
+    sBox(B, st, 3.3, W / 2 - 0.3, D - 0.6, D - 0.25, 0.7, 0.78, [0.24, 0.26, 0.2]);
+    var MW = [ // [handle length, head width, head height, handle colour, head colour]
+      [0.22, 0.2, 0.2, 0x1d1e22, 0x2b2d31], [0.3, 0.12, 0.04, 0xb98a52, 0x7c8088], [0.5, 0.05, 0.06, 0x2c2e33, 0x2c2e33], [0.7, 0.07, 0.12, 0x1b1c20, 0xc9995c],
+      [0.85, 0.11, 0.035, 0xb8bcc2, 0xd5d8dc], [1.25, 0.03, 0.02, 0x2a1810, 0xd9b77e], [0.95, 0.3, 0.06, 0x23262c, 0x23262c], [0.9, 0.2, 0.25, 0xa8824f, 0x6a7077],
+      [1.7, 0.045, 0.05, 0x7a5232, 0x3b2a1c], [0.42, 0.08, 0.06, 0xa8371f, 0x8c8f95], [0.55, 0.04, 0.04, 0x111216, 0x111216], [0.5, 0.1, 0.17, 0x3a2a1e, 0xb4b9c1],
+      [0.5, 0.16, 0.16, 0x3a2a1e, 0x8b8f96], [0.75, 0.24, 0.09, 0xb38b5a, 0x3b3e44]];
+    var mu = 3.65, step = (W / 2 - 0.65 - mu) / (MW.length - 1);
+    MW.forEach(function (m, i) {
+      var uc = mu + i * step, y0 = 0.85, len = Math.min(m[0], 1.6), yh = y0 + len;
+      sBox(Bs, st, uc - 0.018, uc + 0.018, D - 0.5, D - 0.44, y0, yh, stHex(m[3]));
+      sBox(Bs, st, uc - m[1] / 2, uc + m[1] / 2, D - 0.52, D - 0.44, yh - m[2] * 0.5, yh + m[2] * 0.5, stHex(m[4]));
+      sBox(B, st, uc - 0.01, uc + 0.01, D - 0.46, D - 0.42, yh + m[2] * 0.5 + 0.02, yh + m[2] * 0.5 + 0.06, [0.6, 0.6, 0.62]);
+    });
     sBox(B, st, -1.2, 1.2, D - 0.3, D - 0.2, 0, 2.3, [0.45, 0.2, 0.12]); sPlane(ch, st, null, 0, D - 0.32, 2.55, 2.4, 0.4, -Math.PI / 2, storeSignMat(T0, 'band'));
   }
   /* ---- meshes ---- */
@@ -26898,7 +26915,7 @@ function storePrompt() {
   var st = SR.act; if (!st || PLY.mode !== 'foot' || PLY.store !== st || GS.open) return null;
   if (st.state === 'bagged' && storeNearBag(st)) return { k: 'E', t: 'Take the bag · ' + money(st.loot) };
   if (st.state === 'closed' && st.regLoot && storeNearCounter(st)) return { k: 'E', t: 'Empty the register' };
-  if (st.T.shop && st.state === 'open' && st.clerk && st.clerk.alive && storeNearCounter(st) && WPN.raised < 0.3) return { k: 'E', t: 'Buy guns and ammo' };
+  if (st.T.shop && st.state === 'open' && st.clerk && st.clerk.alive && storeNearCounter(st) && WPN.raised < 0.3) return { k: 'E', t: 'Buy guns, ammo and melee weapons' };
   return null;
 }
 function storeObjective() {
@@ -26973,6 +26990,10 @@ function gunShopClose() { GS.open = false; GS.st = null; GS.cd = performance.now
 function gunShopRender() {
   var box = $('gsList'); if (!box) return; box.textContent = '';
   setText('gsCash', money(CASH.bal));
+  var tabs = document.createElement('div'); tabs.className = 'gsT';
+  [['guns', 'Guns'], ['melee', 'Melee']].forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t[1]; if ((GS.tab || 'guns') === t[0]) b.className = 'on'; b.addEventListener('click', function () { GS.tab = t[0]; gunShopRender(); }); tabs.appendChild(b); });
+  box.appendChild(tabs);
+  if (GS.tab === 'melee') { gunShopMelee(box); return; }
   WORDER.forEach(function (id, i) {
     var d = WDEF[id], own = wpnOwned(id), row = document.createElement('div'); row.className = 'gsRow' + (own ? ' own' : '');
     var nm = document.createElement('div'); nm.className = 'gsN'; nm.innerHTML = '<b></b><small></small>'; nm.firstChild.textContent = (i + 1) + '  ' + d.name; nm.lastChild.textContent = d.desc;
@@ -26988,7 +27009,9 @@ function gunShopRender() {
     }
     row.appendChild(nm); row.appendChild(bars); row.appendChild(act); box.appendChild(row);
   });
-  var hd = document.createElement('div'); hd.className = 'gsH'; hd.textContent = 'Melee · 9 or the weapon wheel'; box.appendChild(hd);
+}
+function gunShopMelee(box) {
+  var hd = document.createElement('div'); hd.className = 'gsH'; hd.textContent = 'Melee · off the wall · 9 or the weapon wheel'; box.appendChild(hd);
   MORDER.forEach(function (id) {
     var d = MDEF[id], own = melOwned(id), row = document.createElement('div'); row.className = 'gsRow' + (own ? ' own' : '');
     var nm = document.createElement('div'); nm.className = 'gsN'; nm.innerHTML = '<b></b><small></small>'; nm.firstChild.textContent = d.name; nm.lastChild.textContent = d.desc;
@@ -27009,10 +27032,10 @@ function initGunShopDom() {
     + '.gsRow.own{border-color:rgba(88,224,160,0.35)}.gsN b{display:block;font:700 17px/1.1 var(--display);letter-spacing:0.06em;text-transform:uppercase}.gsN small{color:var(--dim);font-size:10.5px}'
     + '.gsB div{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:center;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)}.gsB i{display:block;height:4px;background:rgba(255,255,255,0.1)}.gsB u{display:block;height:100%;background:#e8752a;text-decoration:none}'
     + '.gsA{display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:118px}.gsA small{font-size:10px;color:var(--good);text-align:right}.gsA button{padding:5px 8px;font-size:11px}.gsA button.pri{border-color:#e8752a;color:#e8752a}.gsA button:disabled{opacity:0.45}'
-    + '.gsH{margin:14px 0 6px;font:700 13px var(--display);letter-spacing:0.14em;text-transform:uppercase;color:#e8752a}#gsClose{margin-top:8px;width:100%}@media (max-width:560px){.gsRow{grid-template-columns:1fr}.gsA{flex-direction:row;flex-wrap:wrap}}';
+    + '.gsT{display:flex;gap:6px;margin:0 0 10px}.gsT button{flex:1;padding:7px 8px;font:700 13px var(--display);letter-spacing:0.12em;text-transform:uppercase}.gsT button.on{border-color:#e8752a;color:#e8752a;background:rgba(232,117,42,0.12)}.gsH{margin:4px 0 8px;font:700 13px var(--display);letter-spacing:0.14em;text-transform:uppercase;color:#e8752a}#gsClose{margin-top:8px;width:100%}@media (max-width:560px){.gsRow{grid-template-columns:1fr}.gsA{flex-direction:row;flex-wrap:wrap}}';
   document.head.appendChild(css);
   var d = document.createElement('div'); d.id = 'gunShop'; d.hidden = true;
-  d.innerHTML = '<h3><span>Iron Range Guns</span><small id="gsCash"></small></h3><p>Guns are yours to keep and saved with your garage. Ammo refills to three loads. Esc or E to leave the counter.</p><div id="gsList"></div><button id="gsClose" class="primary" type="button">Done</button>';
+  d.innerHTML = '<h3><span>Iron Range Guns</span><small id="gsCash"></small></h3><p>Guns and melee weapons are yours to keep and saved with your garage. Ammo refills to three loads. Esc or E to leave the counter.</p><div id="gsList"></div><button id="gsClose" class="primary" type="button">Done</button>';
   $('app').appendChild(d);
   $('gsClose').addEventListener('click', function () { gunShopClose(); this.blur(); });
 }
@@ -27046,9 +27069,18 @@ var MDEF = {
   golf:    { id: 'golf',    name: 'Golf Club',       reach: 1.8,  rate: 0.82, pow: 1.9, price: 500, desc: 'Long reach, quick wrists' },
   cue:     { id: 'cue',     name: 'Pool Cue',        reach: 1.95, rate: 0.88, pow: 1.6, price: 250, desc: 'The longest reach' },
   wrench:  { id: 'wrench',  name: 'Pipe Wrench',     reach: 1.4,  rate: 0.7,  pow: 2.5, price: 600, desc: 'Slow and very heavy' },
-  stick:   { id: 'stick',   name: 'Nightstick',      reach: 1.35, rate: 0.95, pow: 2.0, price: 800, desc: 'Fast and solid' }
+  stick:   { id: 'stick',   name: 'Nightstick',      reach: 1.35, rate: 0.95, pow: 2.0, price: 800, desc: 'Fast and solid' },
+  pan:     { id: 'pan',     name: 'Frying Pan',      reach: 1.15, rate: 0.95, pow: 1.6, price: 60,  desc: 'Clang. Breakfast was never this dangerous' },
+  hammer:  { id: 'hammer',  name: 'Claw Hammer',     reach: 1.1,  rate: 1.05, pow: 1.5, price: 90,  desc: 'Small, quick, from any toolbox' },
+  tire:    { id: 'tire',    name: 'Tire Iron',       reach: 1.25, rate: 1.0,  pow: 1.8, price: 140, desc: 'Every trunk has one' },
+  shovel:  { id: 'shovel',  name: 'Shovel',          reach: 1.75, rate: 0.72, pow: 2.2, price: 160, desc: 'Flat side only. Mostly' },
+  hockey:  { id: 'hockey',  name: 'Hockey Stick',    reach: 1.85, rate: 0.85, pow: 1.7, price: 220, desc: 'Long blade, quick slap shots' },
+  staff:   { id: 'staff',   name: 'Quarterstaff',    reach: 2.1,  rate: 0.9,  pow: 1.8, price: 400, desc: 'Two metres of oak. Keeps them back' },
+  mace:    { id: 'mace',    name: 'Flanged Mace',    reach: 1.35, rate: 0.75, pow: 2.6, price: 900, desc: 'A steel head with six flanges' },
+  morning: { id: 'morning', name: 'Morning Star',    reach: 1.45, rate: 0.7,  pow: 2.8, price: 1400, desc: 'A spiked ball on a long grip' },
+  sledge:  { id: 'sledge',  name: 'Sledgehammer',    reach: 1.6,  rate: 0.55, pow: 3.2, price: 1100, desc: 'The slowest swing. The biggest hit' }
 };
-var MORDER = ['fists', 'flash', 'knuckle', 'bat', 'golf', 'cue', 'wrench', 'stick'];
+var MORDER = ['fists', 'flash', 'knuckle', 'pan', 'hammer', 'tire', 'bat', 'golf', 'cue', 'hockey', 'shovel', 'staff', 'wrench', 'stick', 'mace', 'morning', 'sledge'];
 var MICON = {
   fists: 'M48 9h36a9 9 0 0 1 9 9v6a9 9 0 0 1-9 9H62l-9-5H44V14zM56 9v24M66 9v24M76 9v24',
   flash: 'M18 15h70v10H18zM88 10h24l6 4v12l-6 4H88z',
@@ -27057,7 +27089,16 @@ var MICON = {
   golf: 'M6 17h28v6H6zM34 19h92v2H34zM122 13h20v6l-4 6h-16z',
   cue: 'M4 16h44l98 3v2l-98 3H4z',
   wrench: 'M8 17h98v7H8zM102 9h22l8 8h-16v7h16l-8 8h-22z',
-  stick: 'M8 17h132v6H8zM34 23h7v13h-7z'
+  stick: 'M8 17h132v6H8zM34 23h7v13h-7z',
+  pan: 'M8 17h56v6H8zM62 18h10v4H62zM96 6a14 14 0 1 1 0 28a14 14 0 1 1 0-28z',
+  hammer: 'M20 17h80v6H20zM98 6h12v28H98zM110 8l14-6v8l-14 4z',
+  tire: 'M10 17h112v6H10zM118 8h8v24h-8zM6 13h10v14H6z',
+  shovel: 'M6 17h86v6H6zM4 13h10v14H4zM92 12h10v16H92zM102 9h30l8 11-8 11h-30z',
+  hockey: 'M6 17h108v6H6zM112 17l8-2 22 12v6h-30z',
+  staff: 'M4 17h142v6H4zM40 16h6v8h-6zM104 16h6v8h-6z',
+  mace: 'M8 17h86v6H8zM94 9h30v22H94zM100 4h4v32h-4zM114 4h4v32h-4zM124 16h8v8h-8z',
+  morning: 'M8 17h84v6H8zM112 8a12 12 0 1 1 0 24a12 12 0 1 1 0-24zM110 1h4v8h-4zM110 31h4v8h-4zM122 18h10v4h-10zM92 18h8v4h-8z',
+  sledge: 'M6 17h96v6H6zM100 5h36v30H100z'
 };
 var MEL = { atk: null, cd: 0, lock: null, lockT: 0, combo: 0, prevDown: false, prevQ: false, prevSp: false, dodge: null, dodgeEnd: -9, stop: 0, hand: null, handId: '', mark: null, t: 0, lastAtk: -9 };
 
@@ -27103,6 +27144,34 @@ function melModel(id) {
   } else if (id === 'flash') {
     cyl(0.016, 0.016, 0.24, 0x23262c, -0.08, 12); cyl(0.016, 0.024, 0.05, 0x2c3036, 0.16, 12);
     var ln = new T.CylinderGeometry(0.021, 0.021, 0.004, 14); ln.translate(0, 0.212, 0); add(ln, 0xfff2c4, 0, 0, 0);
+  } else if (id === 'pan') {
+    cyl(0.013, 0.013, 0.2, 0x1d1e22, -0.06, 10);
+    var pn = new T.CylinderGeometry(0.12, 0.105, 0.035, 22); pn.rotateX(Math.PI / 2); add(pn, 0x2b2d31, 0, 0.27, 0);
+    var pb = new T.CylinderGeometry(0.106, 0.106, 0.004, 22); pb.rotateX(Math.PI / 2); add(pb, 0x55585e, 0, 0.27, 0.019);
+  } else if (id === 'hammer') {
+    cyl(0.015, 0.012, 0.32, 0xb98a52, -0.07, 10); add(hBox(0.03, 0.03, 0.12), 0x7c8088, 0, 0.26, 0.02); add(hBox(0.022, 0.022, 0.06), 0x7c8088, 0, 0.275, -0.065);
+  } else if (id === 'tire') {
+    cyl(0.009, 0.009, 0.52, 0x2c2e33, -0.06, 8); add(hBox(0.05, 0.02, 0.02), 0x2c2e33, 0, 0.46, 0); cyl(0.016, 0.014, 0.05, 0x2c2e33, -0.11, 6);
+  } else if (id === 'shovel') {
+    cyl(0.015, 0.015, 0.9, 0xa8824f, -0.12, 10); add(hBox(0.09, 0.03, 0.03), 0x1e2024, 0, -0.13, 0);
+    var bl = hBox(0.2, 0.25, 0.012); add(bl, 0x6a7077, 0, 0.9, 0.01);
+  } else if (id === 'hockey') {
+    add(hBox(0.028, 1.1, 0.018), 0x23262c, 0, 0.36, 0); add(hBox(0.03, 0.2, 0.02), 0xf0f0ea, 0, -0.08, 0);
+    var hb = hBox(0.03, 0.07, 0.3); hb.translate(0, 0, 0.13); add(hb, 0x23262c, 0, 0.93, 0);
+  } else if (id === 'staff') {
+    cyl(0.02, 0.02, 1.8, 0x7a5232, -0.7, 10); cyl(0.023, 0.023, 0.06, 0x3b2a1c, -0.05, 10); cyl(0.023, 0.023, 0.06, 0x3b2a1c, 0.3, 10);
+  } else if (id === 'mace') {
+    cyl(0.017, 0.015, 0.55, 0x3a2a1e, -0.1, 10); cyl(0.024, 0.024, 0.04, 0x8b8f96, -0.12, 10);
+    cyl(0.032, 0.032, 0.17, 0x9da2aa, 0.44, 12);
+    for (var fl = 0; fl < 6; fl++) { var fg = hBox(0.008, 0.15, 0.05); fg.translate(0, 0, 0.045); fg.rotateY(fl * Math.PI / 3); add(fg, 0xb4b9c1, 0, 0.525, 0); }
+    var kn = new T.SphereGeometry(0.022, 10, 8); add(kn, 0x9da2aa, 0, 0.63, 0);
+  } else if (id === 'morning') {
+    cyl(0.018, 0.016, 0.6, 0x3a2a1e, -0.1, 10); cyl(0.03, 0.03, 0.05, 0x8b8f96, 0.48, 10);
+    var ball = new T.IcosahedronGeometry(0.075, 1); add(ball, 0x8b8f96, 0, 0.58, 0);
+    var sp = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1], [0.7, 0.7, 0], [-0.7, 0.7, 0], [0, 0.7, 0.7], [0, 0.7, -0.7], [0.7, -0.5, 0.5], [-0.7, -0.5, -0.5], [0.6, 0, -0.8], [-0.6, 0, 0.8]];
+    sp.forEach(function (d) { var v = new T.Vector3(d[0], d[1], d[2]).normalize(), c = new T.ConeGeometry(0.014, 0.05, 6); c.translate(0, 0.095, 0); c.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v)); add(c, 0xc3c8cf, 0, 0.58, 0); });
+  } else if (id === 'sledge') {
+    cyl(0.018, 0.016, 0.85, 0xb38b5a, -0.12, 10); add(hBox(0.09, 0.09, 0.24), 0x3b3e44, 0, 0.75, 0); add(hBox(0.095, 0.02, 0.245), 0x55595f, 0, 0.75, 0);
   } else if (id === 'knuckle') {
     add(hBox(0.022, 0.016, 0.095), 0xc9ccd2, 0.0, 0.0, 0.0);
   }
