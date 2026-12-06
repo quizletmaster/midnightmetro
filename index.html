@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Midnight Metro v83</title>
+<title>Midnight Metro v84</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -808,7 +808,7 @@ h3.mgear { margin: 16px 0 8px; font: 600 13px var(--display); letter-spacing: 0.
 
   <div id="start">
     <div id="startCard">
-      <h1>Midnight <span>Metro</span></h1><div id="verTag">v83</div>
+      <h1>Midnight <span>Metro</span></h1><div id="verTag">v84</div>
       <div id="modeSw"><button type="button" data-mode="story" aria-pressed="false">Story mode</button><button type="button" data-mode="online" aria-pressed="true">Online</button></div>
       <div id="menuStats"></div>
       <div id="acct" class="local"><div id="acctTop"><img id="acctImg" alt="" hidden><div id="acctTxt"><div id="acctName">Guest</div><div id="acctStat">Saved in this browser.</div></div></div><div id="acctAct"></div></div>
@@ -6841,9 +6841,9 @@ function townNewCity() { return { on: false, ready: false, ox: 0, oz: 0, ux: 1, 
 function townNewCtx() { return { group: null, cells: {}, sigLamps: [], sigGeo: null, glow: null, glowGeo: null, sigIndex: null, sigState: {}, hash: null, occ: [], parks: [], trees: [], glowPts: [], bn: 0 }; }
 function cityInC(C, x, z, pad) {
   if (!C.on) return false;
-  var dx = x - C.cx, dz = z - C.cz; if (dx * dx + dz * dz > 640 * 640) return false;
+  var dx = x - C.cx, dz = z - C.cz, rr = cityRad(C) + 200; if (dx * dx + dz * dz > rr * rr) return false;
   var ex = x - C.ox, ez = z - C.oz, lu = ex * C.ux + ez * C.uz, lv = ex * C.vx + ez * C.vz; pad = pad || 0;
-  return lu > -C.ru - pad && lu < C.ru + pad && lv > C.vlo - pad && lv < C.vhi + pad;
+  return lu > C.uLo - pad && lu < C.uHi + pad && lv > C.vlo - pad && lv < C.vhi + pad;
 }
 function cityInAny(x, z, pad) {
   if (!DISTS.length) return CITY.on && cityIn(x, z, pad);
@@ -6852,9 +6852,9 @@ function cityInAny(x, z, pad) {
 }
 function cityPadC(C, x, z) {
   if (!C.on) return 0;
-  var dx = x - C.cx, dz = z - C.cz; if (dx * dx + dz * dz > 700 * 700) return 0;
+  var dx = x - C.cx, dz = z - C.cz, rr = cityRad(C) + 260; if (dx * dx + dz * dz > rr * rr) return 0;
   var ex = x - C.ox, ez = z - C.oz, lu = ex * C.ux + ez * C.uz, lv = ex * C.vx + ez * C.vz;
-  var du = Math.max(Math.abs(lu) - C.ru, 0), dv = Math.max(C.vlo - lv, 0, lv - C.vhi), d = Math.hypot(du, dv);
+  var du = Math.max(C.uLo - lu, 0, lu - C.uHi), dv = Math.max(C.vlo - lv, 0, lv - C.vhi), d = Math.hypot(du, dv);
   return 1 - smooth(0, 70, d);
 }
 // swap a district in: after this every city function sees that district
@@ -6887,7 +6887,15 @@ function cityInitAll() {
 var PLACES = null;
 function placesBuild() {
   var P = [], o = {}, i, q;
-  DISTS.forEach(function (D) { P.push({ x: D.city.cx, z: D.city.cz, lab: D.city.name, col: '#ffd45a', sz: 1.5 }); });
+  DISTS.forEach(function (D) {
+    var C = D.city;
+    if (!C.big) { P.push({ x: C.cx, z: C.cz, lab: C.name, col: '#ffd45a', sz: 1.5 }); return; }
+    var at = function (u, v) { return { x: C.ox + C.ux * u + C.vx * v, z: C.oz + C.uz * u + C.vz * v }; }, w0 = at(-620, 1330);          // v84: the big city's name above it, its districts inside
+    P.push({ x: w0.x, z: w0.z, lab: C.name, col: '#ffd45a', sz: 1.6 });
+    [[-120, 1020, 'Downtown'], [-1200, 560, 'Little Coral'], [-1150, 1700, 'Ocean Heights'], [-150, 1900, 'Wynfield'], [470, 640, 'Harbor Yards'], [470, 1760, 'Palm Grove'], [0, 330, 'Old Midtown']].forEach(function (q) {
+      var w = at(q[0], q[1]); P.push({ x: w.x, z: w.z, lab: q[2], col: '#ffe9a8', sz: 1 });
+    });
+  });
   var rb = roadAt(ROADS[0].base + ROAD.sRiver, o); P.push({ x: rb.x, z: rb.z, lab: 'Harbor Bridge', col: '#7fd0ff', sz: 1 });
   NET.rings.forEach(function (R) {
     var r = R.r, m = roadAt(r.base + r.len * 0.5, o), best = -1e9, bq = 0;
@@ -10671,7 +10679,28 @@ var CP = {
   ru: 290, vlo: 124, vhi: 790,                                   // the plateau: half-width in u, and the v range
   yc: -1.7, ys: 0.06, limit: 50, ring: [0, 450, 24]              // plateau height, road reference height above it, speed limit, roundabout (u, v, radius of the lane centre line)
 };
-var CITY = { on: false, ready: false, ox: 0, oz: 0, ux: 1, uz: 0, vx: 0, vz: 1, yc: 0, ys: 0, roads: [], nodes: [], ramps: [], ru: 0, vlo: 0, vhi: 0, cx: 0, cz: 0, name: 'Midtown', sE: 0, sM: 0, rampIn: null, rampOut: null, len: 0, L: null };
+var CITY = { on: false, ready: false, ox: 0, oz: 0, ux: 1, uz: 0, vx: 0, vz: 1, yc: 0, ys: 0, roads: [], nodes: [], ramps: [], ru: 0, vlo: 0, vhi: 0, cx: 0, cz: 0, name: 'Midtown', sE: 0, sM: 0, rampIn: null, rampOut: null, len: 0, L: null, big: true };
+/* v84: Midtown is the old centre plus a big generated grid around it (about 2.3 x 2.2 km, the size of a real downtown). The grid fills the
+   empty land inside the Route 1 loop: avenues every 200 m, streets every 110 m, a perimeter drive around it all. */
+var CBIG = { u0: -1700, u1: 620, v0: 124, v1: 2300 };
+var CB_AVE = [[-1400, 'Coral Ave'], [-1200, 'Palmetto Ave'], [-1000, 'Bayfront Ave'], [-800, 'Flamingo Ave'], [-600, 'Kingsway Ave'], [-400, 'Tropic Ave'], [400, 'Dockside Ave']];
+var CB_AVN = [[-200, 'Ocean Ave', 800], [0, 'Central Ave', 690], [200, 'Sunrise Ave', 800]];
+var CB_STS = [[322, 'Grand Blvd', 1], [450, 'Market St', 0], [580, 'Hibiscus St', 0]];
+var CB_STN = [[800, 'Palm St', 0], [910, 'Mango St', 0], [1020, 'Orchid St', 0], [1130, 'Atlantic Blvd', 1], [1240, 'Pelican St', 0], [1350, 'Heron St', 0], [1460, 'Coral Way', 1],
+  [1570, 'Ibis St', 0], [1680, 'Tarpon St', 0], [1790, 'Marina Blvd', 1], [1900, 'Egret St', 0], [2010, 'Banyan St', 0], [2120, 'Manatee St', 0]];
+function cityBigSpecs() {
+  var S = [], uW = -1600, uE = 560, vB = 185, vN = 2230;
+  S.push({ key: 'bay', name: 'Bayshore Dr', cls: 1, major: 1, pts: [[CP.uW, vB], [uW, vB], [uW, vN], [uE, vN], [uE, vB], [CP.uE, vB]], rad: [45, 45, 45, 45] });
+  CB_AVE.forEach(function (a, i) { S.push({ key: 'av' + i, name: a[1], cls: 1, pts: [[a[0], vB], [a[0], vN]] }); });
+  CB_AVN.forEach(function (a, i) { S.push({ key: 'an' + i, name: a[1], cls: 1, major: a[0] === 0 ? 1 : 0, pts: [[a[0], a[2]], [a[0], vN]] }); });
+  CB_STS.forEach(function (a, i) {
+    S.push({ key: 'sw' + i, name: a[1], cls: 2, major: a[2], pts: [[uW, a[0]], [CP.uW, a[0]]] });
+    S.push({ key: 'se' + i, name: a[1], cls: 2, major: a[2], pts: [[CP.uE, a[0]], [uE, a[0]]] });
+  });
+  CB_STN.forEach(function (a, i) { S.push({ key: 'sn' + i, name: a[1], cls: 2, major: a[2], pts: [[uW, a[0]], [uE, a[0]]] }); });
+  return S;
+}
+function cityBigIn(u, v) { return CITY.big && !(Math.abs(u) < 300 && v < 795); }      // in the new grid (not the old centre)
 
 /* ---------- the plan: roads as straight runs with rounded corners, and arcs ---------- */
 // cls 1: arterial, 2: street. oneway: +1 = travel only in the direction of increasing s. rad[i]: corner radius at interior point i + 1.
@@ -10694,6 +10723,7 @@ function cityRoadSpecs() {
   [['n', H, 0], ['e', 0, -H], ['s', -H, -2 * H], ['w', -2 * H, -3 * H]].forEach(function (q) {
     S.push({ key: 'ring_' + q[0], name: 'Union Circle', cls: 2, ring: true, oneway: 1, arc: { c: [ru, rv], r: rr, a0: q[1], a1: q[2] } });
   });
+  if (CITY.big) S = S.concat(cityBigSpecs());
   return S;
 }
 // nodes whose control differs from the default (every node of three or more arms gets signals; the roundabout yields)
@@ -10733,7 +10763,7 @@ function clRoad(sp, ds) {
     var t2 = k * step; while (j < n - 2 && cum[j + 1] < t2) j++;
     var ja = Math.max(j - 1, 0), jb = Math.min(j + 1, n - 2), dx = D[jb + 1][0] - D[ja][0], dy = D[jb + 1][1] - D[ja][1], m = Math.hypot(dx, dy) || 1; TU[k] = dx / m; TV[k] = dy / m;
   }
-  return { key: sp.key, name: sp.name, cls: sp.cls, ring: !!sp.ring, oneway: sp.oneway || 0, gate: sp.gate || '', n: nU, ds: ds, len: (nU - 1) * ds + 0.001, L: L, U: U, V: V, TU: TU, TV: TV };
+  return { key: sp.key, name: sp.name, cls: sp.cls, major: sp.major || 0, ring: !!sp.ring, oneway: sp.oneway || 0, gate: sp.gate || '', n: nU, ds: ds, len: (nU - 1) * ds + 0.001, L: L, U: U, V: V, TU: TU, TV: TV };
 }
 // position and unit tangent of layout road R at s
 function clAt(R, s, o) {
@@ -10776,21 +10806,28 @@ function cityLayout(ds) {
     roads.push(clRoad(sp, ds));
   });
   /* ---- where roads meet: crossings, and ends that touch another road ---- */
-  var ev = [];
+  var ev = [], BK = 16;
+  roads.forEach(function (R) {                                                // v84: boxes around every 16 samples, so the crossing search skips far-apart pieces
+    R.bb = []; for (var q0 = 0; q0 < R.n - 1; q0 += BK) { var q1 = Math.min(R.n - 1, q0 + BK), lu = 1e9, hu = -1e9, lv = 1e9, hv = -1e9;
+      for (var q = q0; q <= q1; q++) { lu = Math.min(lu, R.U[q]); hu = Math.max(hu, R.U[q]); lv = Math.min(lv, R.V[q]); hv = Math.max(hv, R.V[q]); } R.bb.push([q0, q1, lu - 0.5, hu + 0.5, lv - 0.5, hv + 0.5]); }
+  });
   for (i = 0; i < roads.length; i++) for (j = i + 1; j < roads.length; j++) {
     var A = roads[i], B = roads[j];
-    for (a = 0; a < A.n - 1; a++) for (b = 0; b < B.n - 1; b++) {
+    for (var ba = 0; ba < A.bb.length; ba++) for (var bbq = 0; bbq < B.bb.length; bbq++) {
+    var P1 = A.bb[ba], P2 = B.bb[bbq]; if (P1[3] < P2[2] || P2[3] < P1[2] || P1[5] < P2[4] || P2[5] < P1[4]) continue;
+    for (a = P1[0]; a < P1[1]; a++) for (b = P2[0]; b < P2[1]; b++) {
       var h2 = clSegX(A.U[a], A.V[a], A.U[a + 1], A.V[a + 1], B.U[b], B.V[b], B.U[b + 1], B.V[b + 1]);
       if (!h2) continue;
       var sA = (a + h2[0]) * ds, sB = (b + h2[1]) * ds;
       if (sA < 4 || sA > A.len - 4 || sB < 4 || sB > B.len - 4) continue;       // an end touching a road is found below
       ev.push({ x: A.U[a] + (A.U[a + 1] - A.U[a]) * h2[0], y: A.V[a] + (A.V[a + 1] - A.V[a]) * h2[0], ents: [{ ri: i, s: sA }, { ri: j, s: sB }] });
     }
+    }
   }
   roads.forEach(function (R, ri) {
     [0, 1].forEach(function (e) {
       var px = e ? R.U[R.n - 1] : R.U[0], py = e ? R.V[R.n - 1] : R.V[0], ents = [{ ri: ri, s: e ? R.len : 0 }];
-      roads.forEach(function (Q, qi) { if (qi === ri) return; var nr = clNearest(Q, px, py); if (nr.d < 1.5) ents.push({ ri: qi, s: nr.s }); });
+      roads.forEach(function (Q, qi) { if (qi === ri) return; var near = false; Q.bb.forEach(function (P) { if (px > P[2] - 2 && px < P[3] + 2 && py > P[4] - 2 && py < P[5] + 2) near = true; }); if (!near) return; var nr = clNearest(Q, px, py); if (nr.d < 1.5) ents.push({ ri: qi, s: nr.s }); });
       if (ents.length > 1) ev.push({ x: px, y: py, ents: ents });
     });
   });
@@ -10868,6 +10905,9 @@ function clFinish(L) {
     });
     nd.arms.forEach(function (ar) { var bd = 0.45; nd.arms.forEach(function (q) { if (q === ar) return; var d = Math.PI - clAngDiff(ar.ang, q.ang); if (d < bd) { bd = d; ar.opp = q.id; } }); });
     nd.type = ringNode ? 'yield' : nd.arms.length < 3 ? 'free' : 'sig';
+    if (nd.type === 'sig' && cityBigIn(nd.u, nd.v)) {                           // v84: in the new grid a side street meets a through road at a stop sign; lights where a boulevard crosses
+      var mj = false; nd.arms.forEach(function (ar) { if (roads[ar.ri].major) mj = true; }); if (!mj) nd.type = 'stop';
+    }
     CITY_CTL.forEach(function (c) { if (Math.hypot(c[0] - nd.u, c[1] - nd.v) < 20 && nd.arms.length >= 3 && !ringNode) nd.type = c[2]; });
     /* priority groups: 0 = the through road (or the roundabout's circle), 1 = the side road(s) */
     var arms = nd.arms, best = null, bs = 1e9;
@@ -10916,16 +10956,17 @@ function cityL(x, z, o) { o = o || _cl; var dx = x - CITY.ox, dz = z - CITY.oz; 
 // is (x, z) inside the plateau rectangle grown by pad metres?
 function cityIn(x, z, pad) {
   if (!CITY.on) return false;
-  var dx = x - CITY.cx, dz = z - CITY.cz; if (dx * dx + dz * dz > 640 * 640) return false;
+  var dx = x - CITY.cx, dz = z - CITY.cz, rr = cityRad(CITY) + 200; if (dx * dx + dz * dz > rr * rr) return false;
   var l = cityL(x, z); pad = pad || 0;
-  return l.u > -CITY.ru - pad && l.u < CITY.ru + pad && l.v > CITY.vlo - pad && l.v < CITY.vhi + pad;
+  return l.u > CITY.uLo - pad && l.u < CITY.uHi + pad && l.v > CITY.vlo - pad && l.v < CITY.vhi + pad;
 }
 function cityNear(x, z, pad) { return cityIn(x, z, pad); }
+function cityRad(C) { return C.rad || 441; }                                   // half the diagonal of a district's plateau
 // how much the ground at (x, z) is pulled flat to the plateau (0..1)
 function cityPad(x, z) {
   if (!CITY.on) return 0;
-  var dx = x - CITY.cx, dz = z - CITY.cz; if (dx * dx + dz * dz > 700 * 700) return 0;
-  var l = cityL(x, z), du = Math.max(Math.abs(l.u) - CITY.ru, 0), dv = Math.max(CITY.vlo - l.v, 0, l.v - CITY.vhi), d = Math.hypot(du, dv);
+  var dx = x - CITY.cx, dz = z - CITY.cz, rr = cityRad(CITY) + 260; if (dx * dx + dz * dz > rr * rr) return 0;
+  var l = cityL(x, z), du = Math.max(CITY.uLo - l.u, 0, l.u - CITY.uHi), dv = Math.max(CITY.vlo - l.v, 0, l.v - CITY.vhi), d = Math.hypot(du, dv);
   return 1 - smooth(0, 70, d);
 }
 
@@ -10936,8 +10977,10 @@ function cityPlan(rA, AX, AZ, tA, nA, ds, yAtA, ramps) {
   var tx = tA.TX[i0] + (tA.TX[i1] - tA.TX[i0]) * t, tz = tA.TZ[i0] + (tA.TZ[i1] - tA.TZ[i0]) * t, m = Math.hypot(tx, tz) || 1; tx /= m; tz /= m;
   CITY.ox = x; CITY.oz = z; CITY.ux = tx; CITY.uz = tz; CITY.vx = -tz; CITY.vz = tx;          // v = to the right of Route 1's direction of travel = inland
   CITY.yc = CP.yc; CITY.ys = CP.yc + CP.ys;
-  CITY.ru = CP.ru; CITY.vlo = CP.vlo; CITY.vhi = CP.vhi;
-  var cw = cityW(0, (CITY.vlo + CITY.vhi) / 2, {}); CITY.cx = cw.x; CITY.cz = cw.z;
+  CITY.ru = CP.ru; CITY.vlo = CP.vlo; CITY.vhi = CP.vhi; CITY.uLo = -CP.ru; CITY.uHi = CP.ru;
+  if (CITY.big) { CITY.uLo = CBIG.u0; CITY.uHi = CBIG.u1; CITY.vlo = CBIG.v0; CITY.vhi = CBIG.v1; CITY.ru = Math.max(-CBIG.u0, CBIG.u1); }
+  CITY.rad = Math.hypot((CITY.uHi - CITY.uLo) / 2, (CITY.vhi - CITY.vlo) / 2);
+  var cw = cityW((CITY.uLo + CITY.uHi) / 2, (CITY.vlo + CITY.vhi) / 2, {}); CITY.cx = cw.x; CITY.cz = cw.z;
   CITY.sE = CP.sc - CP.back; CITY.sM = CP.sc + CP.ahead;
   // the two access ramps end / start at the south ends of the two gateway avenues
   var ev = [CITY.vx, CITY.vz], lc = CP.lane / 2, nL = [ev[1], -ev[0]];                      // nL: left of the avenue's +v direction
@@ -12894,7 +12937,12 @@ var _ctp = { x: 0, z: 0 }, _ctd = { x: 0, z: 0 };
 function ctP(u, v, y) { cityW(u, v, _ctp); return [_ctp.x, y, _ctp.z]; }
 function ctDir(fu, fv) { _ctd.x = CITY.ux * fu + CITY.vx * fv; _ctd.z = CITY.uz * fu + CITY.vz * fv; return _ctd; }
 // the geometry builder of one material for the area around (u, v)
-function ctB(name, u, v) { var k = Math.floor(u / 170) + '_' + Math.floor(v / 170), c = CTX.cells[k] || (CTX.cells[k] = {}); return c[name] || (c[name] = new GB()); }
+// v84: buildings (and what hangs on them) go to 240 m cells that are seen from far; everything at street level to 170 m cells that are drawn only near the player
+var CT_BNAMES = { bldC: 1, bldG: 1, bldK: 1, neon: 1, boxK: 1 };
+function ctB(name, u, v) {
+  var k = name === 'ground' ? 'A' : CT_BNAMES[name] ? 'B' + Math.floor(u / 240) + '_' + Math.floor(v / 240) : 'N' + Math.floor(u / 170) + '_' + Math.floor(v / 170);
+  var c = CTX.cells[k] || (CTX.cells[k] = {}); return c[name] || (c[name] = new GB());
+}
 // a flat polygon drawn as a fan around its first point; pts = [[u, v], ...]; uvf(u, v) -> [tx, ty]
 function ctFan(name, pts, y, col, uvf) {
   var B = ctB(name, pts[0][0], pts[0][1]), i, a = ctP(pts[0][0], pts[0][1], y), p, q, uv = null;
@@ -12983,6 +13031,7 @@ function cityMats() {
   MAT.cdecal = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
   MAT.cityLawn = new T.MeshStandardMaterial({ map: MAT.ground.map, vertexColors: true, roughness: 1, metalness: 0, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   MAT.cityLawnT = MAT.cityLawn.clone(); MAT.cityLawnT.polygonOffsetFactor = -1; MAT.cityLawnT.polygonOffsetUnits = -2;    // the lawn between the streets must lose to the asphalt
+  MAT.cityNeon = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   MAT.sigLamp = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   MAT.sigGlow = new T.PointsMaterial({ size: 3.2, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: glowTex2, opacity: 0.9, fog: false });
 }
@@ -13089,10 +13138,12 @@ function ctBarriers() {
 function ctZoneR(u, v) { return Math.hypot(u * 0.85, v - 440); }
 function ctGround() {
   var ys = CITY.ys, step = 34, u, v, rng = mulberry(4242), c;
-  ctHQ('ground', -CITY.ru, CITY.vlo, CITY.ru, CITY.vhi, CITY.yc + 0.02, [0.36, 0.38, 0.35]);
-  for (u = -CITY.ru; u < CITY.ru - 0.1; u += step) for (v = CITY.vlo; v < CITY.vhi - 0.1; v += step) {
-    var u1 = Math.min(u + step, CITY.ru), v1 = Math.min(v + step, CITY.vhi), rz = ctZoneR((u + u1) / 2, (v + v1) / 2);
-    if (rz < 255) ctHQ('walk', u, v, u1, v1, ys - 0.005, [1, 1, 1], function (a, b) { return [a / 2, b / 2]; });
+  ctHQ('ground', CITY.uLo, CITY.vlo, CITY.uHi, CITY.vhi, CITY.yc + 0.02, [0.36, 0.38, 0.35]);
+  for (u = CITY.uLo; u < CITY.uHi - 0.1; u += step) for (v = CITY.vlo; v < CITY.vhi - 0.1; v += step) {
+    var u1 = Math.min(u + step, CITY.uHi), v1 = Math.min(v + step, CITY.vhi), rz = ctZoneR((u + u1) / 2, (v + v1) / 2), dz = ctDist((u + u1) / 2, (v + v1) / 2);
+    if (dz !== 'old') rz = dz === 'grove' ? 999 : 0;
+    if (dz === 'port') ctHQ('ground', u, v, u1, v1, ys - 0.005, [0.4, 0.41, 0.42]);                         // the port's yards are plain concrete
+    else if (rz < 255) ctHQ('walk', u, v, u1, v1, ys - 0.005, dz === 'old' ? [1, 1, 1] : [0.74, 0.72, 0.69], function (a, b) { return [a / 2, b / 2]; });
     else { var j = 0.9 + rng() * 0.2; c = [CT_GRASS[0] * j, CT_GRASS[1] * j, CT_GRASS[2] * j]; ctHQ('lawnT', u, v, u1, v1, ys - 0.004, c, function (a, b) { return [a / 9, b / 9]; }); }
   }
   // the parks and the island in the roundabout are lawn
@@ -13123,7 +13174,7 @@ function ctLamps() {
     var R = 13, py = CITY.ys + 0.03, cu = u + du * 2.4, cv = v + dv * 2.4;
     Pq.quad(ctP(cu - R, cv - R, py), ctP(cu - R, cv + R, py), ctP(cu + R, cv + R, py), ctP(cu + R, cv - R, py), [1, 1, 1], [0, 0, 0, 1, 1, 1, 1, 0]);
   }
-  function nearNode(u, v, r) { var q = L.nodes, i; for (i = 0; i < q.length; i++) if (Math.hypot(q[i].u - u, q[i].v - v) < r) return true; return false; }
+  var nearNode = ctNearNode;
   L.roads.forEach(function (R) {
     var flip = 1, s;
     for (s = 22; s < R.len - 18; s += 38) {
@@ -13133,6 +13184,57 @@ function ctLamps() {
       lamp(u, v, -a.tv * sd, a.tu * sd);
     }
   });
+}
+/* ---------- v84: street furniture along the big grid: benches, bins, bus shelters with lit ads, food carts ---------- */
+var CT_CART = [[0.95, 0.3, 0.3], [0.2, 0.6, 0.9], [0.98, 0.78, 0.2], [0.3, 0.75, 0.45], [0.9, 0.45, 0.75]];
+function ctStreetProps(rng) {
+  if (!CITY.big) return;
+  var L = CITY.L, pw = CP.pw, yw = CITY.ys + CP.curb, a = {};
+  function at(R, s, sd, off) { clAt(R, s, a); return { u: a.u + a.tv * sd * off, v: a.v - a.tu * sd * off, fu: -a.tv * sd, fv: a.tu * sd, tu: a.tu, tv: a.tv }; }     // (fu, fv) points at the road
+  function bench(p) {
+    var W = [0.5, 0.35, 0.22], M = [0.18, 0.19, 0.2];
+    ctBoxO('flat', p.u, p.v, 1.9, 0.5, yw + 0.42, yw + 0.5, p.fu, p.fv, W);
+    ctBoxO('flat', p.u - p.fu * 0.24, p.v - p.fv * 0.24, 1.9, 0.07, yw + 0.5, yw + 0.95, p.fu, p.fv, W);
+    ctBoxO('metal', p.u + p.tu * 0.8, p.v + p.tv * 0.8, 0.07, 0.5, yw, yw + 0.42, p.fu, p.fv, M);
+    ctBoxO('metal', p.u - p.tu * 0.8, p.v - p.tv * 0.8, 0.07, 0.5, yw, yw + 0.42, p.fu, p.fv, M);
+  }
+  function bin(p) { ctBoxO('flat', p.u, p.v, 0.55, 0.55, yw, yw + 0.95, p.fu, p.fv, [0.16, 0.3, 0.22], [0.1, 0.12, 0.12]); }
+  function shelter(p) {
+    var M = [0.32, 0.34, 0.37], G = [0.5, 0.6, 0.66];
+    ctBoxO('metal', p.u, p.v, 4.2, 1.7, yw + 2.45, yw + 2.6, p.fu, p.fv, M);
+    ctBoxO('metal', p.u - p.fu * 0.8, p.v - p.fv * 0.8, 4.2, 0.06, yw + 0.1, yw + 2.45, p.fu, p.fv, G);
+    [-1, 1].forEach(function (k) { ctBoxO('metal', p.u + p.tu * 2.05 * k, p.v + p.tv * 2.05 * k, 0.08, 1.6, yw, yw + 2.45, p.fu, p.fv, M); });
+    ctBoxO('neon', p.u + p.tu * 2.12, p.v + p.tv * 2.12, 0.1, 1.2, yw + 0.5, yw + 2.2, p.fu, p.fv, [0.95, 0.92, 0.82]);           // the lit advert at its end
+    ctBoxO('flat', p.u - p.fu * 0.5, p.v - p.fv * 0.5, 3.4, 0.4, yw + 0.45, yw + 0.52, p.fu, p.fv, [0.4, 0.42, 0.45]);
+  }
+  function cart(p) {
+    var c = CT_CART[Math.floor(rng() * CT_CART.length)], B = ctB('flat', p.u, p.v), w = cityW(p.u, p.v, {}), f = ctDir(p.fu, p.fv), lx = f.z, lz = -f.x, y1 = yw + 2.35, y2 = yw + 2.95, r = 1.25, i;
+    ctBoxO('flat', p.u, p.v, 1.7, 0.95, yw + 0.3, yw + 1.25, p.fu, p.fv, c, [0.85, 0.85, 0.82]);
+    ctBoxO('metal', p.u, p.v, 0.06, 0.06, yw + 1.25, y1, p.fu, p.fv, [0.6, 0.6, 0.62]);
+    for (i = 0; i < 8; i++) {                                                       // a striped umbrella
+      var a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU, cc = i % 2 ? [0.96, 0.95, 0.9] : c;
+      var p0 = [w.x + (Math.cos(a0) * lx + Math.sin(a0) * f.x) * r, y1, w.z + (Math.cos(a0) * lz + Math.sin(a0) * f.z) * r], p1 = [w.x + (Math.cos(a1) * lx + Math.sin(a1) * f.x) * r, y1, w.z + (Math.cos(a1) * lz + Math.sin(a1) * f.z) * r];
+      B.tri([w.x, y2, w.z], p1, p0, cc); B.tri([w.x, y2, w.z], p0, p1, cc);
+    }
+  }
+  L.roads.forEach(function (R) {
+    if (R.ring || R.len < 120) return;
+    var s, k = 0;
+    for (s = 34; s < R.len - 30; s += 52, k++) {
+      clAt(R, s, a); var dz = ctDist(a.u, a.v); if (dz === 'old' || ctNearNode(a.u, a.v, 26)) continue;
+      var sd = k % 2 ? 1 : -1, busy = dz === 'down' || dz === 'deco' || dz === 'coral';
+      if (dz === 'port') { if (rng() < 0.3) bin(at(R, s, sd, pw + 0.9)); continue; }
+      if (R.cls === 1 && k % 6 === 3) { shelter(at(R, s, sd, pw + 1.6)); continue; }
+      if (busy && rng() < 0.16) { cart(at(R, s + 6, sd, pw + 2.0)); continue; }
+      if (rng() < 0.55) bench(at(R, s, sd, pw + 1.3));
+      if (rng() < 0.6) bin(at(R, s + 3.2, sd, pw + 0.7));
+    }
+  });
+}
+function ctNearNode(u, v, r) {                                            // v84: is a node within r? (hashed: the big grid has hundreds)
+  var H = CTX.nhash, ci = Math.floor(u / 60), cj = Math.floor(v / 60), i, j, l, k;
+  for (i = ci - 1; i <= ci + 1; i++) for (j = cj - 1; j <= cj + 1; j++) { l = H[(i + 512) * 4096 + j + 512]; if (!l) continue; for (k = 0; k < l.length; k++) if (Math.hypot(l[k].u - u, l[k].v - v) < r) return true; }
+  return false;
 }
 
 /* ---------- signals and signs ---------- */
@@ -13205,15 +13307,22 @@ function citySigSet(nd, a, state) {
 
 /* ---------- where things may stand: a hash of the street centre lines, the placed buildings, the parks ---------- */
 function ctIndex() {
-  var H = {}, L = CITY.L;
-  function put(u, v) { var k = Math.floor(u / 12) + ',' + Math.floor(v / 12); (H[k] = H[k] || []).push(u, v); }
+  var H = {}, L = CITY.L, NH = {};
+  function put(u, v) { var k = (Math.floor(u / 12) + 1024) * 8192 + Math.floor(v / 12) + 1024; (H[k] = H[k] || []).push(u, v); }
   L.roads.forEach(function (R) { for (var k = 0; k < R.n - 1; k++) { put(R.U[k], R.V[k]); put((R.U[k] + R.U[k + 1]) / 2, (R.V[k] + R.V[k + 1]) / 2); } put(R.U[R.n - 1], R.V[R.n - 1]); });
-  CTX.hash = H; CTX.occ = [];
+  L.nodes.forEach(function (nd) { var k = (Math.floor(nd.u / 60) + 512) * 4096 + Math.floor(nd.v / 60) + 512; (NH[k] = NH[k] || []).push(nd); });
+  CTX.hash = H; CTX.nhash = NH; CTX.occ = []; CTX.ohash = {};
 }
 function ctRoadDist(u, v) {
-  var H = CTX.hash, ci = Math.floor(u / 12), cj = Math.floor(v / 12), best = 1e9, i, j, l, k;
-  for (i = ci - 2; i <= ci + 2; i++) for (j = cj - 2; j <= cj + 2; j++) { l = H[i + ',' + j]; if (!l) continue; for (k = 0; k < l.length; k += 2) { var d = (l[k] - u) * (l[k] - u) + (l[k + 1] - v) * (l[k + 1] - v); if (d < best) best = d; } }
+  var H = CTX.hash, ci = Math.floor(u / 12) + 1024, cj = Math.floor(v / 12) + 1024, best = 1e9, i, j, l, k;
+  for (i = ci - 2; i <= ci + 2; i++) for (j = cj - 2; j <= cj + 2; j++) { l = H[i * 8192 + j]; if (!l) continue; for (k = 0; k < l.length; k += 2) { var d = (l[k] - u) * (l[k] - u) + (l[k + 1] - v) * (l[k + 1] - v); if (d < best) best = d; } }
   return best === 1e9 ? 99 : Math.sqrt(best);
+}
+function ctOccPut(b) { CTX.occ.push(b); var k = (Math.floor(b.u / 60) + 512) * 4096 + Math.floor(b.v / 60) + 512; (CTX.ohash[k] = CTX.ohash[k] || []).push(b); }
+function ctOccNear(u, v, fn) {                                            // every placed building whose centre is within about 60 m
+  var ci = Math.floor(u / 60), cj = Math.floor(v / 60), i, j, l, k;
+  for (i = ci - 1; i <= ci + 1; i++) for (j = cj - 1; j <= cj + 1; j++) { l = CTX.ohash[(i + 512) * 4096 + j + 512]; if (!l) continue; for (k = 0; k < l.length; k++) if (fn(l[k])) return true; }
+  return false;
 }
 function ctObbHit(A, B, m) {                                              // do two oriented rectangles (centre u, v; forward fu, fv; across w; along d) come within m of each other?
   var axes = [[A.fu, A.fv], [-A.fv, A.fu], [B.fu, B.fv], [-B.fv, B.fu]], i, dx = B.u - A.u, dy = B.v - A.v;
@@ -13229,22 +13338,56 @@ function ctFits(b, margin) {
   var L = CITY.L, lu = -b.fv, lv = b.fu, a, c, i, q;
   for (a = -1; a <= 1; a++) for (c = -1; c <= 1; c++) {
     var pu = b.u + b.fu * a * b.d / 2 + lu * c * b.w / 2, pv = b.v + b.fv * a * b.d / 2 + lv * c * b.w / 2;
-    if (Math.abs(pu) > CITY.ru - 8 || pv < CITY.vlo + 8 || pv > CITY.vhi - 8) return false;
+    if (pu < CITY.uLo + 8 || pu > CITY.uHi - 8 || pv < CITY.vlo + 8 || pv > CITY.vhi - 8) return false;
     if (CITY.k === 1 && pv > 697) return false;
     if (ctRoadDist(pu, pv) < CP.hw + margin) return false;
-    for (i = 0; i < L.nodes.length; i++) if (Math.hypot(L.nodes[i].u - pu, L.nodes[i].v - pv) < 27) return false;
+    if (ctNearNode(pu, pv, 27)) return false;
     if (Math.hypot(pu - CP.ring[0], pv - CP.ring[1]) < 42) return false;
     for (i = 0; i < CTX.parks.length; i++) { q = CTX.parks[i]; if (Math.hypot(pu - q.u, pv - q.v) < q.r + 3) return false; }
   }
-  for (i = 0; i < CTX.occ.length; i++) { q = CTX.occ[i]; if (Math.abs(q.u - b.u) > 60 || Math.abs(q.v - b.v) > 60) continue; if (ctObbHit(b, q, 2.4)) return false; }
+  if (ctOccNear(b.u, b.v, function (q) { return Math.abs(q.u - b.u) < 70 && Math.abs(q.v - b.v) < 70 && ctObbHit(b, q, b.kind === 'cont' || q.kind === 'cont' ? 1.2 : 2.4); })) return false;
   return true;
 }
-function ctKind(u, v) { var r = ctZoneR(u, v); return r < 185 ? 'core' : r < 320 ? 'mid' : 'house'; }
+/* v84: the districts of the big grid. 'old' is the old Midtown centre, which keeps its own mix */
+var CT_DNAME = { old: 'Old Midtown', down: 'Downtown', coral: 'Little Coral', deco: 'Ocean Heights', arts: 'Wynfield', port: 'Harbor Yards', grove: 'Palm Grove' };
+function ctDist(u, v) {
+  if (!CITY.big || (Math.abs(u) < 300 && v < 795)) return 'old';
+  if (u >= 300) return v < 1200 ? 'port' : 'grove';
+  if (u < -700) return v < 1100 ? 'coral' : 'deco';
+  if (v < 795) return 'coral';
+  return v < 1520 ? 'down' : 'arts';
+}
+function cityDistrictName(x, z) { if (!CITY.big) return ''; var l = cityL(x, z); return CT_DNAME[ctDist(l.u, l.v)] || ''; }
+function ctKind(u, v, rng) {
+  var dz = ctDist(u, v), r = rng ? rng() : 0.5;
+  if (dz === 'old') { var rz = ctZoneR(u, v); return rz < 185 ? 'core' : rz < 320 ? 'mid' : 'house'; }
+  if (dz === 'down') return r < 0.82 ? 'core' : 'mid';
+  if (dz === 'coral') return r < 0.8 ? 'shop' : 'bung';
+  if (dz === 'deco') return r < 0.85 ? 'deco' : 'shop';
+  if (dz === 'arts') return r < 0.62 ? 'ware' : 'loft';
+  if (dz === 'port') return 'ware';
+  return 'bung';
+}
 var CT_TINT = [[0.95, 0.92, 0.88], [0.8, 0.78, 0.76], [0.9, 0.84, 0.76], [0.7, 0.72, 0.76], [0.86, 0.8, 0.72], [0.78, 0.74, 0.7]];
 var CT_AWN = [[0.78, 0.18, 0.16], [0.16, 0.38, 0.62], [0.2, 0.52, 0.34], [0.86, 0.62, 0.14], [0.5, 0.2, 0.5]];
 var CT_ROOF = [[0.38, 0.2, 0.17], [0.28, 0.28, 0.3], [0.4, 0.3, 0.22], [0.22, 0.26, 0.3]];
+var CT_PASTEL = [[0.98, 0.76, 0.8], [0.7, 0.93, 0.85], [0.66, 0.87, 0.96], [0.99, 0.93, 0.68], [0.97, 0.95, 0.9], [0.99, 0.8, 0.64], [0.82, 0.78, 0.97]];
+var CT_CORALC = [[0.95, 0.62, 0.45], [0.98, 0.84, 0.45], [0.55, 0.8, 0.7], [0.9, 0.55, 0.62], [0.6, 0.75, 0.92], [0.96, 0.92, 0.82], [0.99, 0.7, 0.35]];
+var CT_WAREC = [[0.62, 0.6, 0.58], [0.55, 0.58, 0.62], [0.66, 0.52, 0.42], [0.5, 0.54, 0.52], [0.7, 0.68, 0.62], [0.42, 0.48, 0.58]];
+var CT_MURAL = [[0.95, 0.3, 0.42], [0.25, 0.68, 0.88], [0.98, 0.78, 0.18], [0.4, 0.8, 0.38], [0.66, 0.36, 0.86], [0.98, 0.52, 0.22], [0.1, 0.1, 0.12]];
+var CT_NEON = [[1, 0.22, 0.72], [0.2, 0.9, 1], [1, 0.84, 0.25], [0.62, 0.32, 1], [0.25, 1, 0.55], [1, 0.38, 0.25]];
 function ctMake(kind, u, v, fu, fv, rng, along) {                          // choose a size for the kind of building; along = the width runs along the street
   var w, d, h, r = ctZoneR(u, v);
+  if (kind === 'core' && CITY.big && ctDist(u, v) === 'down') {          // downtown: taller towards its middle
+    var pk = Math.max(0, 1 - Math.hypot(u + 180, (v - 1150) * 1.2) / 620);
+    w = 22 + rng() * 16; d = 20 + rng() * 16; h = 42 + rng() * 60 + pk * (60 + rng() * 70);
+    return { kind: 'core', u: u, v: v, fu: fu, fv: fv, w: w, d: d, h: h, glass: rng() < 0.62 };
+  }
+  if (kind === 'shop') { w = 11 + rng() * 11; d = 13 + rng() * 10; h = 6.5 + rng() * 9; return { kind: kind, u: u, v: v, fu: fu, fv: fv, w: w, d: d, h: h, glass: false }; }
+  if (kind === 'bung') { w = 10 + rng() * 5; d = 9 + rng() * 4; h = 4.2 + rng() * 1.4; return { kind: kind, u: u, v: v, fu: fu, fv: fv, w: w, d: d, h: h, glass: false }; }
+  if (kind === 'deco') { w = 16 + rng() * 12; d = 15 + rng() * 11; h = 11 + rng() * 20; return { kind: kind, u: u, v: v, fu: fu, fv: fv, w: w, d: d, h: h, glass: false }; }
+  if (kind === 'ware') { var big = ctDist(u, v) === 'port'; w = (big ? 30 : 22) + rng() * (big ? 30 : 20); d = (big ? 24 : 18) + rng() * 16; h = 7 + rng() * 6; return { kind: kind, u: u, v: v, fu: fu, fv: fv, w: w, d: d, h: h, glass: false }; }
+  if (kind === 'loft') { w = 18 + rng() * 12; d = 16 + rng() * 12; h = 16 + rng() * 16; return { kind: 'mid', loft: true, u: u, v: v, fu: fu, fv: fv, w: w, d: d, h: h, glass: rng() < 0.2 }; }
   if (kind === 'house') { w = 11 + rng() * 5; d = 9 + rng() * 3; h = 6.2 + rng() * 1.8; }
   else if (kind === 'mid') { w = 16 + rng() * 12; d = 16 + rng() * 14; h = 16 + rng() * 32; }
   else { w = 20 + rng() * 14; d = 18 + rng() * 16; h = 38 + rng() * 60 + Math.max(0, (185 - r) * 0.25); }
@@ -13253,17 +13396,20 @@ function ctMake(kind, u, v, fu, fv, rng, along) {                          // ch
 }
 function ctBuildings(rng) {
   var L = CITY.L, a = {}, list = [];
-  function put(b) { CTX.occ.push(b); list.push(b); }
+  function put(b) { ctOccPut(b); list.push(b); }
   // the landmark tower
   var tw = { kind: 'tower', u: 62, v: 507, fu: 0, fv: 1, w: 38, d: 38, h: (140 + rng() * 14) * (CITY.hs || 1), glass: true };
   if (ctFits(tw, 6)) put(tw);
+  if (CITY.big) [[-300, 1075, 196], [100, 1295, 172], [-500, 965, 158], [-100, 1405, 150]].forEach(function (q) {     // downtown's skyline
+    var t2 = { kind: 'tower', u: q[0], v: q[1], fu: 0, fv: 1, w: 38, d: 38, h: q[2] + rng() * 16, glass: true }; if (ctFits(t2, 4)) put(t2);
+  });
   // frontage: buildings along both sides of every street
   L.roads.forEach(function (R) {
     if (R.ring) return;
     [1, -1].forEach(function (sd) {
       var s = 18 + rng() * 10;
       while (s < R.len - 16) {
-        clAt(R, s + 8, a); var nu = a.tv * sd, nv = -a.tu * sd, kind = ctKind(a.u + nu * 24, a.v + nv * 24);
+        clAt(R, s + 8, a); var nu = a.tv * sd, nv = -a.tu * sd, kind = ctKind(a.u + nu * 24, a.v + nv * 24, rng);
         var b = ctMake(kind, 0, 0, nu, nv, rng), sc = s + b.w / 2; if (sc > R.len - 12) break;
         clAt(R, sc, a); nu = a.tv * sd; nv = -a.tu * sd;
         var setb = 1.2 + rng() * 2.6; b.fu = nu; b.fv = nv; b.u = a.u + nu * (CP.hw + setb + b.d / 2); b.v = a.v + nv * (CP.hw + setb + b.d / 2);
@@ -13273,12 +13419,23 @@ function ctBuildings(rng) {
   });
   // the blocks' middles: a grid of candidates, rows turned to the nearest street
   var gu, gv;
-  for (gu = -CITY.ru + 20; gu < CITY.ru - 20; gu += 22) for (gv = CITY.vlo + 20; gv < CITY.vhi - 20; gv += 22) {
+  for (gu = CITY.uLo + 20; gu < CITY.uHi - 20; gu += 22) for (gv = CITY.vlo + 20; gv < CITY.vhi - 20; gv += 22) {
     var cu = gu + (rng() - 0.5) * 10, cv = gv + (rng() - 0.5) * 10;
     if (ctRoadDist(cu, cv) < CP.hw + 12) continue;
-    var kind2 = ctKind(cu, cv); if (kind2 === 'house' && rng() < 0.5) continue;
+    var kind2 = ctKind(cu, cv, rng); if ((kind2 === 'house' || kind2 === 'bung') && rng() < 0.5) continue;
+    var dz2 = ctDist(cu, cv);
+    if (dz2 === 'port' && rng() < 0.7) {                                   // the port's middles are container yards
+      var nC = 2 + Math.floor(rng() * 4), cb = { kind: 'cont', u: cu, v: cv, fu: rng() < 0.5 ? 1 : 0, fv: 0, w: nC * 2.6, d: 12.4, h: 2.6 * (1 + Math.floor(rng() * 3)), glass: false };
+      if (!cb.fu) cb.fv = 1; if (ctFits(cb, 2)) put(cb); continue;
+    }
     // face the nearest road: look around for the closest centre line point
     var bu = 0, bv = 0, bd = 1e9, ang;
+    if (dz2 !== 'old') {                                                    // the new grid is square: four looks are enough
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (q) { for (var dd = 12; dd < 72; dd += 6) { if (ctRoadDist(cu + q[0] * dd, cv + q[1] * dd) < 3 && dd < bd) { bd = dd; bu = q[0]; bv = q[1]; } } });
+      if (bd === 1e9) { bu = 0; bv = 1; }
+      var b3 = ctMake(kind2, cu, cv, bu, bv, rng); if (ctFits(b3, 3)) put(b3);
+      continue;
+    }
     for (ang = 0; ang < 16; ang++) { var q = ang / 16 * TAU, dd; for (dd = 12; dd < 60; dd += 6) { var pd = ctRoadDist(cu + Math.cos(q) * dd, cv + Math.sin(q) * dd); if (pd < 3 && dd < bd) { bd = dd; bu = Math.cos(q); bv = Math.sin(q); } } }
     if (bd === 1e9) { bu = 0; bv = 1; }
     var b2 = ctMake(kind2, cu, cv, bu, bv, rng);
@@ -13286,10 +13443,65 @@ function ctBuildings(rng) {
   }
   return list;
 }
+// v84: a warehouse in flat colours: walls, roof, roll-up doors on the street side, a mural on the side in the arts district
+function ctWare(b, rng, y0) {
+  var B = ctB('boxK', b.u, b.v), c = cityW(b.u, b.v, {}), f = ctDir(b.fu, b.fv), fx = f.x, fz = f.z, lx = fz, lz = -fx, hw = b.w / 2, hd = b.d / 2, y1 = y0 + b.h + 1.2;
+  var col = b.col || CT_WAREC[Math.floor(rng() * CT_WAREC.length)], rc = [col[0] * 0.72, col[1] * 0.72, col[2] * 0.74];
+  var C = [[c.x - lx * hw - fx * hd, c.z - lz * hw - fz * hd], [c.x + lx * hw - fx * hd, c.z + lz * hw - fz * hd], [c.x + lx * hw + fx * hd, c.z + lz * hw + fz * hd], [c.x - lx * hw + fx * hd, c.z - lz * hw + fz * hd]], i;
+  for (i = 0; i < 4; i++) { var a = C[i], q = C[(i + 1) % 4]; B.quad([a[0], y0, a[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [a[0], y1, a[1]], col); }
+  B.quad([C[0][0], y1, C[0][1]], [C[1][0], y1, C[1][1]], [C[2][0], y1, C[2][1]], [C[3][0], y1, C[3][1]], rc);
+  B.box(c.x, y1 + 0.45, c.z, b.w + 0.3, 0.9, b.d + 0.3, fx, fz, [col[0] * 0.9, col[1] * 0.9, col[2] * 0.9]);         // a parapet lip
+  var yw = CITY.ys + CP.curb, nd = Math.max(1, Math.floor(b.w / 9)), dh = Math.min(4.8, b.h - 1), o = 0.08;
+  for (i = 0; i < nd; i++) {                                                 // roll-up doors on the street face (corner 0 to corner 1, the -forward side)
+    var t0 = (i + 0.5) / nd, dw = Math.min(4.2, b.w / nd - 1.4), mx = C[0][0] + (C[1][0] - C[0][0]) * t0 - fx * o, mz = C[0][1] + (C[1][1] - C[0][1]) * t0 - fz * o;
+    var ax = lx * dw / 2, az = lz * dw / 2, dc = rng() < 0.3 ? [0.62, 0.5, 0.2] : [0.3, 0.31, 0.33];
+    B.quad([mx - ax, yw, mz - az], [mx + ax, yw, mz + az], [mx + ax, yw + dh, mz + az], [mx - ax, yw + dh, mz - az], dc);
+  }
+  if (ctDist(b.u, b.v) === 'arts') {                                          // a mural: slanted bands of colour over one side wall (corner 1 towards corner 2)
+    var m0 = CT_MURAL[Math.floor(rng() * CT_MURAL.length)], nb = 3 + Math.floor(rng() * 3), sx = C[1][0] + lx * o, sz = C[1][1] + lz * o, ex = C[2][0] + lx * o, ez = C[2][1] + lz * o, yb = y0 + 2.4, yt = y1 - 0.8;
+    B.quad([sx, yb, sz], [ex, yb, ez], [ex, yt, ez], [sx, yt, sz], m0);
+    for (i = 0; i < nb; i++) {
+      var mc = CT_MURAL[Math.floor(rng() * CT_MURAL.length)], t1 = i / nb, t2 = (i + 0.55) / nb, sk = 0.18, o2 = o * 1.6;
+      var P = function (t, y) { var tt = clamp(t + (y - yb) / (yt - yb) * sk, 0, 1); return [C[1][0] + (C[2][0] - C[1][0]) * tt + lx * o2, y, C[1][1] + (C[2][1] - C[1][1]) * tt + lz * o2]; };
+      B.quad(P(t1, yb), P(t2, yb), P(t2, yt), P(t1, yt), mc);
+    }
+  }
+}
+// v84: a deco front: neon along the top of the street face and a vertical fin with the name sign
+function ctNeon(b, rng, y0) {
+  var B = ctB('neon', b.u, b.v), c = cityW(b.u, b.v, {}), f = ctDir(b.fu, b.fv), fx = f.x, fz = f.z, lx = fz, lz = -fx, hd = b.d / 2, top = y0 + b.h + 1.2;
+  var nc = CT_NEON[Math.floor(rng() * CT_NEON.length)], fxo = c.x - fx * (hd + 0.22), fzo = c.z - fz * (hd + 0.22);        // the street face is on the -forward side
+  B.box(fxo, top - 1.2, fzo, b.w * 0.94, 0.32, 0.12, fx, fz, nc);
+  B.box(fxo, top - 3.0, fzo, b.w * 0.94, 0.2, 0.12, fx, fz, nc);
+  if (rng() < 0.75) { var fu = (rng() - 0.5) * b.w * 0.5, fh = Math.min(b.h - 4, 9 + rng() * 6); B.box(fxo + lx * fu - fx * 0.6, top - 1 - fh / 2, fzo + lz * fu - fz * 0.6, 0.4, fh, 1.2, fx, fz, CT_NEON[Math.floor(rng() * CT_NEON.length)]); }
+}
 function ctEmitBuildings(list, rng) {
   var y0 = CITY.ys - 1.2, yw = CITY.ys + CP.curb;
   list.forEach(function (b) {
     var tint, roof = [0.28, 0.28, 0.3];
+    if (b.kind === 'ware') { ctWare(b, rng, y0); return; }
+    if (b.kind === 'cont') {                                                    // a row of containers, stacked
+      var nC = Math.round(b.w / 2.6), lu = -b.fv, lv = b.fu, k, j, nS = Math.round(b.h / 2.6);
+      for (k = 0; k < nC; k++) { var cu = b.u + lu * (k - (nC - 1) / 2) * 2.6, cv = b.v + lv * (k - (nC - 1) / 2) * 2.6;
+        for (j = 0; j < nS; j++) { var cc = CT_MURAL[Math.floor(rng() * 6)], dk = 0.62 + rng() * 0.25; cc = [cc[0] * dk, cc[1] * dk, cc[2] * dk]; ctBoxO('boxK', cu, cv, 2.44, 12.2, yw + j * 2.6, yw + j * 2.6 + 2.55, b.fu, b.fv, cc, [cc[0] * 0.85, cc[1] * 0.85, cc[2] * 0.85]); } }
+      return;
+    }
+    if (b.kind === 'bung') {                                                    // a single-storey house (Little Coral, Palm Grove): kept on every quality
+      tint = CT_PASTEL[Math.floor(rng() * CT_PASTEL.length)]; roof = rng() < 0.6 ? [0.62, 0.3, 0.2] : CT_ROOF[Math.floor(rng() * CT_ROOF.length)];
+      ctHouseO(ctB('bldK', b.u, b.v), b.u, b.v, b.w, b.d, y0, b.h + 1.2, b.fu, b.fv, tint, roof, rng);
+      return;
+    }
+    if (b.kind === 'shop' || b.kind === 'deco') {
+      tint = b.kind === 'deco' ? CT_PASTEL[Math.floor(rng() * CT_PASTEL.length)] : CT_CORALC[Math.floor(rng() * CT_CORALC.length)]; b.tint = tint;
+      ctBldO(ctB('bldC', b.u, b.v), b.u, b.v, b.w, b.d, y0, b.h + 1.2, b.fu, b.fv, tint, rng, [0.82, 0.8, 0.76]);
+      if (b.kind === 'deco') {
+        if (b.h > 16 && rng() < 0.6) ctBldO(ctB('bldC', b.u, b.v), b.u + b.fu * b.d * 0.15, b.v + b.fv * b.d * 0.15, b.w * 0.5, b.d * 0.5, y0 + b.h + 1.2, 3 + rng() * 4, b.fu, b.fv, tint, rng, [0.86, 0.84, 0.8]);
+        ctNeon(b, rng, y0);
+      }
+      var ac = CT_AWN[Math.floor(rng() * CT_AWN.length)];
+      ctBoxO('flat', b.u - b.fu * (b.d / 2 + 0.8), b.v - b.fv * (b.d / 2 + 0.8), b.w * 0.86, 1.7, yw + 2.9, yw + 3.15, b.fu, b.fv, ac, ac);
+      return;
+    }
     if (b.kind === 'house') {
       tint = CT_TINT[Math.floor(rng() * CT_TINT.length)]; roof = CT_ROOF[Math.floor(rng() * CT_ROOF.length)];
       ctHouseO(ctB('bldC', b.u, b.v), b.u, b.v, b.w, b.d, y0, b.h + 1.2, b.fu, b.fv, tint, roof, rng);
@@ -13313,14 +13525,19 @@ function ctEmitBuildings(list, rng) {
 }
 
 /* ---------- trees and parks ---------- */
+var CT_TREEP = { old: 1, down: 0.45, coral: 0.4, deco: 0.75, arts: 0.3, port: 0, grove: 0.85 };
 function ctTrees(rng) {
-  var L = CITY.L, a = {}, yb = CITY.ys - 0.05, pw = CP.pw, cols = [0x3f6b2a, 0x4b7a30, 0x35602a, 0x5c8236];
-  function tree(u, v, sc) { if (CITY.k === 1 && v > 702) return; var w = cityW(u, v, {}); CTX.trees.push({ x: w.x, y: yb, z: w.z, s: sc, ry: rng() * TAU, color: cols[Math.floor(rng() * 4)] }); }
-  function nearNode(u, v, r) { var q = L.nodes, i; for (i = 0; i < q.length; i++) if (Math.hypot(q[i].u - u, q[i].v - v) < r) return true; return false; }
+  var L = CITY.L, a = {}, yb = CITY.ys - 0.05, pw = CP.pw, cols = [0x3f6b2a, 0x4b7a30, 0x35602a, 0x5c8236], pcols = [0xffffff, 0xe8f0d8, 0xd8e8c8];
+  CTX.palms = [];
+  function tree(u, v, sc) { if (CITY.k === 1 && v > 702) return; var w = cityW(u, v, {}), dz = ctDist(u, v);
+    if (dz === 'coral' || dz === 'deco' || dz === 'down') { CTX.palms.push({ x: w.x, y: yb, z: w.z, s: 0.85 + rng() * 0.35, ry: rng() * TAU, color: pcols[Math.floor(rng() * 3)], u: u, v: v }); return; }    // palms in the south-beach districts
+    CTX.trees.push({ x: w.x, y: yb, z: w.z, s: sc, ry: rng() * TAU, color: cols[Math.floor(rng() * 4)], u: u, v: v }); }
+  var nearNode = ctNearNode;
   L.roads.forEach(function (R) {
     var s, flip = rng() < 0.5 ? 1 : -1;
     for (s = 16; s < R.len - 14; s += 17) {
       clAt(R, s, a); var sd = flip; flip = -flip;
+      if (rng() > CT_TREEP[ctDist(a.u, a.v)]) continue;
       [sd, -sd].forEach(function (sg, k) {
         if (k === 1 && rng() < 0.45) return;
         var u = a.u + a.tv * sg * (pw + 2.3), v = a.v - a.tu * sg * (pw + 2.3);
@@ -13332,15 +13549,16 @@ function ctTrees(rng) {
   CTX.parks.forEach(function (p) { var k, n = Math.round(p.r * p.r / 70); for (k = 0; k < n; k++) { var an = rng() * TAU, rr = Math.sqrt(rng()) * (p.r - 2.5); tree(p.u + Math.cos(an) * rr, p.v + Math.sin(an) * rr, 0.7 + rng() * 0.6); } });
   var ri = CP.ring; for (var k2 = 0; k2 < 4; k2++) tree(ri[0] + Math.cos(k2 * 1.57 + 0.8) * 9, ri[1] + Math.sin(k2 * 1.57 + 0.8) * 9, 0.7);
   // trees around the houses: a few in the open ground
-  var gu, gv; for (gu = -CITY.ru + 12; gu < CITY.ru - 12; gu += 19) for (gv = CITY.vlo + 12; gv < CITY.vhi - 12; gv += 19) {
-    var u2 = gu + (rng() - 0.5) * 12, v2 = gv + (rng() - 0.5) * 12;
-    if (ctZoneR(u2, v2) > 250 && ctRoadDist(u2, v2) > CP.hw + 5 && rng() < 0.4 && !ctInsideB(u2, v2)) tree(u2, v2, 0.7 + rng() * 0.5);
+  var gu, gv; for (gu = CITY.uLo + 12; gu < CITY.uHi - 12; gu += 19) for (gv = CITY.vlo + 12; gv < CITY.vhi - 12; gv += 19) {
+    var u2 = gu + (rng() - 0.5) * 12, v2 = gv + (rng() - 0.5) * 12, dz = ctDist(u2, v2);
+    if ((dz === 'old' ? ctZoneR(u2, v2) > 250 : dz === 'grove') && ctRoadDist(u2, v2) > CP.hw + 5 && rng() < 0.4 && !ctInsideB(u2, v2)) tree(u2, v2, 0.7 + rng() * 0.5);
   }
 }
-function ctInsideB(u, v) { var i, q; for (i = 0; i < CTX.occ.length; i++) { q = CTX.occ[i]; if (Math.abs(q.u - u) < 22 && Math.abs(q.v - v) < 22 && ctObbHit({ u: u, v: v, fu: 1, fv: 0, w: 2, d: 2 }, q, 3)) return true; } return false; }
+function ctInsideB(u, v) { var P = { u: u, v: v, fu: 1, fv: 0, w: 2, d: 2 }; return ctOccNear(u, v, function (q) { return Math.abs(q.u - u) < 40 && Math.abs(q.v - v) < 40 && ctObbHit(P, q, 3); }); }
+var CT_PARKS = [[-1300, 1405, 42], [-900, 1845, 42], [-700, 965, 42], [-1500, 515, 40], [100, 1735, 42], [480, 1625, 40], [-300, 2065, 42], [-1100, 253, 40], [-500, 1625, 42], [480, 2175, 40]];
 function ctParks() {
   CTX.parks = [];
-  [[-158, 520, 40], [105, 238, 30], [-142, 636, 28], [-160, 262, 26]].forEach(function (p) {
+  [[-158, 520, 40], [105, 238, 30], [-142, 636, 28], [-160, 262, 26]].concat(CITY.big ? CT_PARKS : []).forEach(function (p) {
     var d = ctRoadDist(p[0], p[1]);
     if (d - p[2] >= CP.hw + 2) CTX.parks.push({ u: p[0], v: p[1], r: p[2] });
   });
@@ -13753,33 +13971,70 @@ function nyLandmark(K, o, rng) {
   K.glow.box(o.cx, top + 22.4, o.cz, 0.8, 0.8, 0.8, o.fx, o.fz, [1, 0.15, 0.1]);
 }
 
-/* ---------- the city districts: rebuilt from the same building list, hidden unless on High ---------- */
-function nyCityBuild(D) {
-  var C = D.ctx, list = C.blist; if (!list || !C.group) return;
-  var keep = CITY; CITY = D.city;
+/* ---------- the city districts: rebuilt from the same building list, one 240 m cell at a time near the camera (v84) ---------- */
+function nyHas(b) { return b.kind === 'house' || b.kind === 'core' || b.kind === 'mid' || b.kind === 'tower' || b.kind === 'shop' || b.kind === 'deco'; }
+function nyCityPrep(D) {
+  var C = D.ctx, list = C.blist; if (!list || !C.group || C.nyIdx) return;
+  var idx = {};
+  list.forEach(function (b, i) { if (!nyHas(b)) return; var k = Math.floor(b.u / 240) + '_' + Math.floor(b.v / 240); (idx[k] = idx[k] || []).push(i); });
+  Object.keys(C.scells || {}).forEach(function (k) { if (k.charAt(0) === 'B' && !idx[k.slice(1)]) idx[k.slice(1)] = []; });
+  C.nyIdx = idx; C.nyCells = {}; C.nyJob = null; C.nyRev = 0;
+  var G = new T.Group(); G.name = 'nyHQ'; C.nyG = G; C.group.add(G);
+}
+// stucco in a pastel colour over a row of shops (Little Coral, Ocean Heights)
+function nyStucco(K, o, rng) {
+  var P = nyCorners(o.cx, o.cz, o.fx, o.fz, o.w / 2, o.d / 2), srow = Math.floor(rng() * 4), yr = o.yw + 4.8, col = o.tint || [0.9, 0.88, 0.84];
+  var y1 = nyShopWall(K.shop, P[0], P[1], o.y0, o.yw, srow); nyWall(K.stone, P[0], P[1], y1, o.top, col, NY_ST.stone, yr);
+  nyPrism(K.stone, null, P, o.y0, o.top, col, NY_ST.stone, yr, null, 0);
+  nyLedge(K, o.cx, o.cz, o.fx, o.fz, o.w, o.d, yr - 0.1, [col[0] * 0.92, col[1] * 0.92, col[2] * 0.92]);
+  nyCornice(K, o.cx, o.cz, o.fx, o.fz, o.w, o.d, o.top, [0.95, 0.95, 0.92], false);
+  nyRoofBits(K, o.cx, o.cz, o.fx, o.fz, o.w / 2, o.d / 2, o.top + 0.7, rng, false);
+}
+function nyCellStart(D, key) {
+  var C = D.ctx; C.nyJob = { key: key, list: C.nyIdx[key] || [], i: 0, K: nyKit() };
+}
+function nyCellStep(D, budget) {
+  var C = D.ctx, J = C.nyJob, list = C.blist, keep = CITY, t0 = performance.now(); CITY = D.city;
   try {
-    var y0 = CITY.ys - 1.2, yw = CITY.ys + CP.curb, cells = {}, i, c = {}, f = {};
-    for (i = 0; i < list.length; i++) {
-      var b = list[i], rng = mulberry(9001 + i * 7919 + (D.city.seed || 0)), key = Math.floor(b.u / 240) + '_' + Math.floor(b.v / 240), K = cells[key] || (cells[key] = nyKit());
+    var y0 = CITY.ys - 1.2, yw = CITY.ys + CP.curb, c = {}, f = {};
+    while (J.i < J.list.length) {
+      var bi = J.list[J.i++], b = list[bi], rng = mulberry(9001 + bi * 7919 + (D.city.seed || 0)), K = J.K;
       cityW(b.u, b.v, c); var dd = ctDir(b.fu, b.fv); f.x = dd.x; f.z = dd.z;
-      if (b.kind === 'house') { stBrownstone(K, { cx: c.x, cz: c.z, fx: f.x, fz: f.z, w: b.w, d: b.d, y0: y0, yw: yw }, rng); continue; }
-      var o = { cx: c.x, cz: c.z, fx: f.x, fz: f.z, w: b.w, d: b.d, y0: y0, yw: yw, top: y0 + b.h + 1.2, kind: b.kind, glass: b.glass, shop: true, fe: true, tint: null, tint2: CITY.pal ? [1.04, 0.9, 0.8] : null };
-      if (b.kind === 'tower') o.top = y0 + b.h + 1.2;
-      nyBuilding(K, o, rng);
+      if (b.kind === 'house') stBrownstone(K, { cx: c.x, cz: c.z, fx: f.x, fz: f.z, w: b.w, d: b.d, y0: y0, yw: yw }, rng);
+      else if (b.kind === 'shop' || b.kind === 'deco') nyStucco(K, { cx: c.x, cz: c.z, fx: f.x, fz: f.z, w: b.w, d: b.d, y0: y0, yw: yw, top: y0 + b.h + 1.2, tint: b.tint }, rng);
+      else nyBuilding(K, { cx: c.x, cz: c.z, fx: f.x, fz: f.z, w: b.w, d: b.d, y0: y0, yw: yw, top: y0 + b.h + 1.2, kind: b.kind, glass: b.glass, shop: true, fe: true, tint: null, tint2: CITY.pal ? [1.04, 0.9, 0.8] : null }, rng);
+      if (performance.now() - t0 > budget) return;
     }
-    stCityProps(D, cells);
-    var G = new T.Group(); G.name = 'nyHQ';
-    Object.keys(cells).forEach(function (k) { nyKitFlush(cells[k], function (g, m, name) { var me = new T.Mesh(g, m); me.matrixAutoUpdate = false; if (name === 'glow') me.userData.noCast = true; G.add(me); }); });
-    C.nyG = G; C.group.add(G);
+    var cells = {}; cells[J.key] = J.K;
+    stCityProps(D, cells, J.key);
+    var G = new T.Group(); G.name = 'ny' + J.key;
+    nyKitFlush(J.K, function (g, m, name) { var me = new T.Mesh(g, m); me.matrixAutoUpdate = false; if (name === 'glow') me.userData.noCast = true; G.add(me); });
+    C.nyG.add(G); C.nyCells[J.key] = G; C.nyJob = null; C.nyRev++;
+    var rec = C.scells && C.scells['B' + J.key]; if (rec) rec.ny = true;
+    GFX.scanT = Math.min(GFX.scanT, 0.05);
   } finally { CITY = keep; }
 }
-function nySetDistrict(D, on) {
-  var C = D.ctx; if (!C.group || C.nyState === on) return;
-  C.nyState = on;
-  C.group.children.forEach(function (m) { if (m.userData && m.userData.nyOrig) m.visible = !on; });
-  if (C.nyG) C.nyG.visible = on;
-  GFX.scanT = 0;
+function nyCellDrop(D, key) {
+  var C = D.ctx, G = C.nyCells[key]; if (!G) return;
+  G.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); C.nyG.remove(G); delete C.nyCells[key]; C.nyRev++;
+  var rec = C.scells && C.scells['B' + key]; if (rec) rec.ny = false;
 }
+function nyStream(D, want, dt) {
+  var C = D.ctx; if (!C.group) return;
+  if (!want) { if (C.nyCells) { Object.keys(C.nyCells).forEach(function (k) { nyCellDrop(D, k); }); C.nyJob = null; } if (C.nyG) C.nyG.visible = false; return; }
+  if (!C.group.visible) return;
+  nyCityPrep(D); if (!C.nyIdx) return;
+  C.nyG.visible = true;
+  var Ci = D.city, cam = camera.position, ex = cam.x - Ci.ox, ez = cam.z - Ci.oz, u = ex * Ci.ux + ez * Ci.uz, v = ex * Ci.vx + ez * Ci.vz, R = GFX.q === 'high' ? 430 : 320;
+  function rd(k) { var ij = k.split('_'), i = +ij[0], j = +ij[1], du = Math.max(i * 240 - u, 0, u - (i + 1) * 240), dv = Math.max(j * 240 - v, 0, v - (j + 1) * 240); return Math.sqrt(du * du + dv * dv); }
+  Object.keys(C.nyCells).forEach(function (k) { if (rd(k) > R + 240) nyCellDrop(D, k); });
+  if (C.nyJob) { if (rd(C.nyJob.key) > R + 240) C.nyJob = null; else { nyCellStep(D, 6); return; } }
+  var best = null, bd = 1e9; Object.keys(C.nyIdx).forEach(function (k) { if (C.nyCells[k]) return; var d = rd(k); if (d < R && d < bd) { bd = d; best = k; } });
+  if (best !== null) { nyCellStart(D, best); nyCellStep(D, 6); }
+}
+// (kept for the console and old tests) build every cell now
+function nyCityBuild(D) { nyCityPrep(D); var C = D.ctx; if (!C.nyIdx) return; Object.keys(C.nyIdx).forEach(function (k) { if (C.nyCells[k]) return; nyCellStart(D, k); while (C.nyJob) nyCellStep(D, 1e9); }); }
+function nySetDistrict(D, on) { nyStream(D, on, 0); }
 // richer paint on High: more metal flake so the paint picks up the sky and the skyline (the finish shop's Matte and Chrome stay as they are)
 function nyPaintOne(m, want, f) {
   if (!m || !f) return;
@@ -13796,8 +14051,8 @@ function nyFrame(dt) {
   var want = nyWant(), i;
   for (i = 0; i < DISTS.length; i++) {
     var D = DISTS[i], C = D.ctx; if (!C || !C.group) continue;
-    if (want && !C.nyG && C.group.visible) { try { nyCityBuild(D); } catch (e) { try { console.warn('ny build failed', e); } catch (e2) {} C.nyG = new T.Group(); C.group.add(C.nyG); } }
-    nySetDistrict(D, want && !!C.nyG);
+    if (C.nyFail) continue;
+    try { nyStream(D, want, dt); } catch (e) { try { console.warn('ny build failed', e); } catch (e2) {} C.nyFail = true; C.nyJob = null; }
   }
   nyPaint(want);
   if (!NY.mats) { if (want) nyMats(); else { if (NY.envOn) nyEnvSet(false); return; } }
@@ -13811,7 +14066,7 @@ function nyFrame(dt) {
   // the skyline in the reflections: only on High, only in a city or among the downtown towers
   var inCity = false;
   if (want && GFX.envScene && typeof car !== 'undefined') {
-    for (i = 0; i < DISTS.length; i++) { var Ci = DISTS[i].city; if (Ci && Ci.on !== false && Math.hypot(car.x - Ci.cx, car.z - Ci.cz) < 950) inCity = true; }
+    for (i = 0; i < DISTS.length; i++) { var Ci = DISTS[i].city; if (Ci && Ci.on !== false && Math.hypot(car.x - Ci.cx, car.z - Ci.cz) < cityRad(Ci) + 510) inCity = true; }
     if (!inCity && typeof rd !== 'undefined' && rd.s !== undefined) { try { inCity = zoneBlend(wrapS(rd.s)).urban > 1.45; } catch (e) {} }
   }
   if (inCity !== NY.envOn) { NY.envT = (NY.envT || 0) + dt; if (NY.envT > 0.6) { NY.envT = 0; nyEnvSet(inCity); } } else NY.envT = 0;
@@ -16646,7 +16901,7 @@ function afControl(f, roll, pitch, yaw, S, dt, expert) {
    flattened into the terrain, keeps trees and houses off it, and has its own runway lights, terminal, tower, hangars
    and fenced air base. Walk up to a plane and press E to fly it; land and stop to get out.
    ===================================================================== */
-var AF = { on: false, rid: 25, s: 107648, side: -1, off: 300, chord: 1500, hu: 800, vlo: -200, vhi: 215, feather: 55, y: 0,
+var AF = { on: false, rid: 25, s: 107648, sl: 6559.7085, side: -1, off: 300, chord: 1500, hu: 800, vlo: -200, vhi: 215, feather: 55, y: 0,
   cx: 0, cz: 0, ax: 0, az: 1, nx: 1, nz: 0, rwV: 35, rwW: 45, rwL: 1500, g: null, built: false, planes: [], act: null, grid: null,
   hdg: 0, lights: null, beacon: null, cam: { mode: 0, pos: null, look: null, snap: true }, hud: null, fogBase: -1, fogLast: -1, far0: 0, farLand: null,
   hc: new Map(), keys: {}, flapsT: 0, baseT: 0, baseHeat: false, bustT: 0, crashT: 0, lastLoc: 0 };
@@ -16680,6 +16935,8 @@ function afPaved(x, z) {
 var AF_CONN = [[-740, -12, 14], [-300, -12, 14], [300, -12, 14], [740, -12, 14], [-450, 56, 82], [450, 56, 82]];
 function afInit() {
   try {
+    var r5 = null; ROADS.forEach(function (q) { if (!r5 && q.name === 'Route 5' && q.kind === 'main') r5 = q; });       // v84: found by name (the road numbers move when the city grows)
+    if (r5) { AF.rid = r5.id; AF.s = r5.base + AF.sl; }
     var r = ROADS[AF.rid]; if (!r) return;
     var a = roadAt(r.base + (AF.s - r.base), {}), b = roadAt(r.base + (AF.s - r.base) + AF.chord, {});
     var ax = b.x - a.x, az = b.z - a.z, l = Math.hypot(ax, az); ax /= l; az /= l;
@@ -17167,7 +17424,7 @@ var _afbx = {};
 function afHitBuilding(x, y, z) {
   if (y - afGroundY(x, z) > 260) return false;
   for (var i = 0; i < DISTS.length; i++) {
-    var D = DISTS[i], C = D.ctx; if (!C || !C.blist || Math.hypot(x - D.city.cx, z - D.city.cz) > 1500) continue;
+    var D = DISTS[i], C = D.ctx; if (!C || !C.blist || Math.hypot(x - D.city.cx, z - D.city.cz) > cityRad(D.city) + 1060) continue;
     var keep = CITY; CITY = D.city;
     try {
       var ys = D.city.ys - 1.2;
@@ -17881,7 +18138,7 @@ function afmRings() {
   for (var k = 0; k < n; k++) {
     var a = a0 + 0.55 + k * (TAU - 1.1) / (n - 1), x = cx + Math.cos(a) * R * (k % 2 ? 1.08 : 0.92), z = cz + Math.sin(a) * R * (k % 2 ? 1.08 : 0.92);
     var gy = afGroundY(x, z), y = Math.max(AF.y + 170 + 70 * Math.sin(k * 1.7), gy + 120);
-    for (var di = 0; di < DISTS.length; di++) { var D = DISTS[di]; if (D.city && Math.hypot(x - D.city.cx, z - D.city.cz) < 1100) y = Math.max(y, gy + 330); }
+    for (var di = 0; di < DISTS.length; di++) { var D = DISTS[di]; if (D.city && Math.hypot(x - D.city.cx, z - D.city.cz) < cityRad(D.city) + 660) y = Math.max(y, gy + 330); }
     out.push({ x: x, y: y, z: z });
   }
   return out;
@@ -17899,7 +18156,7 @@ function afmStart() {
 }
 function afmRingsOver(P) {                                         // out over a place on the map and back: the photo run
   var out = [], ax = AF.cx, az = AF.cz, bx = P.cx, bz = P.cz, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
-  function safeY(x, z, lift) { var gy = afGroundY(x, z), y = Math.max(AF.y + 160, gy + lift); for (var di = 0; di < DISTS.length; di++) { var D = DISTS[di]; if (D.city && Math.hypot(x - D.city.cx, z - D.city.cz) < 1100) y = Math.max(y, gy + 300); } return y; }
+  function safeY(x, z, lift) { var gy = afGroundY(x, z), y = Math.max(AF.y + 160, gy + lift); for (var di = 0; di < DISTS.length; di++) { var D = DISTS[di]; if (D.city && Math.hypot(x - D.city.cx, z - D.city.cz) < cityRad(D.city) + 660) y = Math.max(y, gy + 300); } return y; }
   [[0.25, 0], [0.55, 120], [0.85, 60]].forEach(function (q) { var x = ax + dx * q[0] + nx * q[1], z = az + dz * q[0] + nz * q[1]; out.push({ x: x, y: safeY(x, z, 150), z: z }); });
   out.push({ x: bx, y: safeY(bx, bz, 230), z: bz, photo: true });
   [[0.7, -520], [0.4, -420], [0.15, -200]].forEach(function (q) { var x = ax + dx * q[0] + nx * q[1], z = az + dz * q[0] + nz * q[1]; out.push({ x: x, y: safeY(x, z, 150), z: z }); });
@@ -18012,10 +18269,11 @@ function aflFrame(dt) {
    Built with the New York buildings (NY), so it shows and hides with them.
    ===================================================================== */
 var STL = { stacks: [], subs: [], brown: [], t: 0 };
+function stPushU(A, r) { for (var i = 0; i < A.length; i++) if (Math.abs(A[i][0] - r[0]) < 0.5 && Math.abs(A[i][1] - r[1]) < 0.5) return; A.push(r); }      // v84: cells are rebuilt as you come and go
 var ST_GREEN = [0.12, 0.3, 0.17], ST_IRON = [0.07, 0.08, 0.07];
 // a brownstone in place of a house: three floors over a raised basement, a stoop up to the door, a heavy cornice
 function stBrownstone(K, o, rng) {
-  var hw = o.w / 2, hd = o.d / 2, P = nyCorners(o.cx, o.cz, o.fx, o.fz, hw, hd), lx = o.fz, lz = -o.fx; STL.brown.push([o.cx, o.cz, o.fx, o.fz]);
+  var hw = o.w / 2, hd = o.d / 2, P = nyCorners(o.cx, o.cz, o.fx, o.fz, hw, hd), lx = o.fz, lz = -o.fx; stPushU(STL.brown, [o.cx, o.cz, o.fx, o.fz]);
   var tints = [[0.6, 0.42, 0.33], [0.55, 0.38, 0.3], [0.66, 0.47, 0.37], [0.9, 0.55, 0.45], [0.78, 0.74, 0.68]];
   var col = tints[Math.floor(rng() * tints.length)], top = o.yw + 12.5 + Math.floor(rng() * 2) * 3.3, yb = o.yw + 1.8;
   nyPrism(K.stone, null, P, o.y0, yb, [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8], NY_ST.stone, yb, null, -1);
@@ -18039,7 +18297,7 @@ function stBrownstone(K, o, rng) {
 }
 // subway entrance on the pavement: a stair down between green railings, two globes on posts and a sign
 function stSubway(K, x, z, fx, fz, y) {
-  var lx = fz, lz = -fx, L = 5.2, W = 2.1; STL.subs.push([x, z, fx, fz]);
+  var lx = fz, lz = -fx, L = 5.2, W = 2.1; if (!K.trash) stPushU(STL.subs, [x, z, fx, fz]);
   K.trim.box(x, y - 0.3, z, W, 0.62, L, fx, fz, [0.06, 0.06, 0.07]);                        // the dark stairwell
   for (var k = 0; k < 6; k++) K.trim.box(x + fx * (L / 2 - 0.4 - k * 0.8), y - 0.02 - k * 0.12, z + fz * (L / 2 - 0.4 - k * 0.8), W - 0.2, 0.05, 0.75, fx, fz, [0.3, 0.3, 0.3]);
   for (var s = -1; s <= 1; s += 2) {
@@ -18063,6 +18321,7 @@ function stNewsstand(K, x, z, fx, fz, y, rng) {
 }
 function stStack(K, x, z, y) {                                                 // the orange and white steam stack over a manhole
   for (var i = 0; i < 4; i++) nyCyl(K.trim, x, y + i * 0.5, z, 0.42 - i * 0.04, 0.5, 10, i % 2 ? [0.95, 0.95, 0.92] : [0.95, 0.42, 0.08], 0, i % 2 ? [0.95, 0.95, 0.92] : [0.95, 0.42, 0.08]);
+  if (K.trash) return; for (var j = 0; j < STL.stacks.length; j++) if (Math.abs(STL.stacks[j][0] - x) < 0.5 && Math.abs(STL.stacks[j][2] - z) < 0.5) return;
   STL.stacks.push([x, y + 2.1, z]);
 }
 // the sidewalk shed in front of a building: posts on the kerb side, a green deck at 3 m
@@ -18077,9 +18336,9 @@ function stShed(K, o) {
   }
 }
 // the street props for a district (its building list and layout roads), into the same per-cell kits as the buildings
-function stCityProps(D, cells) {
-  var C = D.ctx, L = CITY.L, pw = CP.pw, yw = CITY.ys + CP.curb, a = {}, w = {}, rng = mulberry(4040 + (D.city.seed || 0) * 7);
-  var cell = function (u, v) { var key = Math.floor(u / 240) + '_' + Math.floor(v / 240); return cells[key] || (cells[key] = nyKit()); };
+function stCityProps(D, cells, only) {
+  var C = D.ctx, L = CITY.L, pw = CP.pw, yw = CITY.ys + CP.curb, a = {}, w = {}, rng = mulberry(4040 + (D.city.seed || 0) * 7), trash = only !== undefined ? nyKit() : null; if (trash) trash.trash = true;
+  var cell = function (u, v) { var key = Math.floor(u / 240) + '_' + Math.floor(v / 240); if (trash && key !== only) return trash; return cells[key] || (cells[key] = nyKit()); };    // v84: one cell at a time; the rest is thrown away
   var core = D === DISTS[0] ? { u: 0, v: 440 } : null;
   function nearNode(u, v, r) { var q = L.nodes, i; for (i = 0; i < q.length; i++) if (Math.hypot(q[i].u - u, q[i].v - v) < r) return true; return false; }
   var subN = 0, newsN = 0, stackN = 0;
@@ -18127,25 +18386,77 @@ function stFrame(dt) {
 /* ---------- plugged into the game system (core/engine.js) ---------- */
 ENGINE.system('actors', 'World/street life', 1300, function (F) { stFrame(F.dt); });
 
-/* @module world/city_build.js | World | builds the city meshes once */
+/* @module world/city_build.js | World | builds the city meshes once, then streams what is drawn */
 /* ---------- build it all, once ---------- */
+// v84: the meshes are made once, but only the ones near the camera are drawn. Street-level cells (170 m) show within a few hundred
+// metres; building cells (240 m) show out to the fog. A cell that has been far away for a while gives its GPU memory back and
+// uploads again when you come back (the geometry stays in memory).
 var CT_MATS = null;
 function ctFlush(G) {
-  var mats = { street: MAT.street, streetX: MAT.streetX, walk: MAT.walk, ground: MAT.cityGround, lawn: MAT.cityLawn, lawnT: MAT.cityLawnT, flat: MAT.flat, cdecal: MAT.cdecal, metal: MAT.metal, lampHead: MAT.lampHead, pool: MAT.pool, bldC: MAT.bldC, bldG: MAT.bldG };
+  var mats = { street: MAT.street, streetX: MAT.streetX, walk: MAT.walk, ground: MAT.cityGround, lawn: MAT.cityLawn, lawnT: MAT.cityLawnT, flat: MAT.flat, cdecal: MAT.cdecal, metal: MAT.metal, lampHead: MAT.lampHead, pool: MAT.pool,
+    bldC: MAT.bldC, bldG: MAT.bldG, bldK: MAT.bldC, boxK: MAT.flat, neon: MAT.cityNeon };
+  CTX.scells = CTX.scells || {};
   Object.keys(CTX.cells).forEach(function (k) {
-    var c = CTX.cells[k];
+    var c = CTX.cells[k], t = k.charAt(0), rec = null;
+    if (t !== 'A') {
+      var ij = k.slice(1).split('_'), sz = t === 'N' ? 170 : 240;
+      rec = CTX.scells[k] = { k: k, t: t, u0: +ij[0] * sz, v0: +ij[1] * sz, u1: (+ij[0] + 1) * sz, v1: (+ij[1] + 1) * sz, ms: [], on: true, ny: false, gone: false };
+    }
     Object.keys(c).forEach(function (name) {
       var g = c[name].build(); if (!g) return;
-      var m = new T.Mesh(g, mats[name]); m.matrixAutoUpdate = false; if (name === 'pool') m.renderOrder = 1; if (name === 'bldC' || name === 'bldG') m.userData.nyOrig = 1; G.add(m); CTX.bn++;
+      var m = new T.Mesh(g, mats[name]); m.matrixAutoUpdate = false; if (name === 'pool') m.renderOrder = 1; if (name === 'bldC' || name === 'bldG') m.userData.nyOrig = 1;
+      if (name === 'neon') m.userData.noCast = true;
+      G.add(m); CTX.bn++; if (rec) rec.ms.push(m);
     });
   });
   CTX.cells = {};
+}
+// trees and palms: one instanced mesh per 240 m cell, so the far ones cost nothing
+function ctTreeCells(G) {
+  var by = {}, TG = treeGeos(), PG = ctPalmGeo();
+  function add(list, geo, mat, tag) {
+    by = {}; list.forEach(function (o) { var k = 'T' + tag + Math.floor(o.u / 240) + '_' + Math.floor(o.v / 240); (by[k] = by[k] || []).push(o); });
+    Object.keys(by).forEach(function (k) {
+      var ij = k.slice(2).split('_'), im = instMesh({ group: G }, geo, mat, by[k]); if (!im) return;
+      CTX.scells[k] = { k: k, t: 'T', u0: +ij[0] * 240, v0: +ij[1] * 240, u1: (+ij[0] + 1) * 240, v1: (+ij[1] + 1) * 240, ms: [im], on: true, ny: false, gone: false };
+    });
+  }
+  add(CTX.trees, TG.dec, TG.matTree, 'a');
+  if (CTX.palms && CTX.palms.length) add(CTX.palms, PG.geo, PG.mat, 'p');
+}
+// a palm: a tall leaning trunk and a crown of drooping fronds (about 90 triangles)
+var CT_PALM = null;
+function ctPalmGeo() {
+  if (CT_PALM) return CT_PALM;
+  var B = new GB(), H = 8.2, n = 6, k, i, j, lean = 0.9, tc = [0.56, 0.46, 0.34], tc2 = [0.46, 0.37, 0.27];
+  function tp(y) { var t = y / H; return [lean * t * t, y]; }
+  for (j = 0; j < 4; j++) {
+    var y0 = H * j / 4, y1 = H * (j + 1) / 4, r0 = 0.27 - 0.09 * j / 4, r1 = 0.27 - 0.09 * (j + 1) / 4, a0 = tp(y0), a1 = tp(y1);
+    for (k = 0; k < n; k++) {
+      var q0 = k / n * TAU, q1 = (k + 1) / n * TAU, col = j % 2 ? tc : tc2;
+      B.quad([a0[0] + Math.cos(q0) * r0, y0, Math.sin(q0) * r0], [a0[0] + Math.cos(q1) * r0, y0, Math.sin(q1) * r0], [a1[0] + Math.cos(q1) * r1, y1, Math.sin(q1) * r1], [a1[0] + Math.cos(q0) * r1, y1, Math.sin(q0) * r1], col);
+    }
+  }
+  var top = tp(H), cx = top[0], cy = H, nf = 9;
+  for (i = 0; i < nf; i++) {
+    var an = i / nf * TAU + (i % 2) * 0.2, ca = Math.cos(an), sa = Math.sin(an), L = 3.6 + (i % 3) * 0.5, px = -sa, pz = ca, pts = [];
+    for (k = 0; k <= 3; k++) { var t = k / 3, wv = 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 0.08; pts.push([cx + ca * L * t, cy + 0.9 * t - 2.7 * t * t, sa * L * t, wv, t]); }
+    for (k = 0; k < 3; k++) {
+      var p = pts[k], q = pts[k + 1], gc = [0.2 + 0.12 * p[4], 0.44 + 0.08 * p[4], 0.16], gq = [0.2 + 0.12 * q[4], 0.44 + 0.08 * q[4], 0.16];
+      var gm = [(gc[0] + gq[0]) / 2, (gc[1] + gq[1]) / 2, gc[2]];
+      B.quad([p[0], p[1] + 0.12, p[2]], [p[0] + px * p[3], p[1] - 0.05, p[2] + pz * p[3]], [q[0] + px * q[3], q[1] - 0.05, q[2] + pz * q[3]], [q[0], q[1] + 0.12, q[2]], gm);
+      B.quad([q[0], q[1] + 0.12, q[2]], [q[0] - px * q[3], q[1] - 0.05, q[2] - pz * q[3]], [p[0] - px * p[3], p[1] - 0.05, p[2] - pz * p[3]], [p[0], p[1] + 0.12, p[2]], gm);
+    }
+  }
+  var g = B.build(); g.computeBoundingBox();
+  CT_PALM = { geo: g, mat: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: T.DoubleSide }) };
+  return CT_PALM;
 }
 function cityInit() {
   if (!CITY.on || CTX.group) return;
   cityMats();
   var G = new T.Group(), rng = mulberry(777 + (CITY.k ? CITY.seed - 777 : 0)); G.name = CITY.k ? 'town' + CITY.k : 'midtown'; CTX.group = G;
-  ctIndex(); ctParks(); ctSurfaces(); ctMarkings(); ctBarriers(); ctGround(); ctLamps(); ctSignals();
+  ctIndex(); ctParks(); ctSurfaces(); ctMarkings(); ctBarriers(); ctGround(); ctLamps(); ctSignals(); ctStreetProps(mulberry(3131));
   var list = ctBuildings(rng); CTX.blist = list; ctEmitBuildings(list, rng); ctTrees(rng); ctFlush(G);
   if (CTX.sigMesh) { CTX.sigMesh.matrixAutoUpdate = false; G.add(CTX.sigMesh); }
   if (CTX.glowPts.length) {
@@ -18153,22 +18464,53 @@ function cityInit() {
     var pts = new T.Points(gg, MAT.glow); pts.matrixAutoUpdate = false; pts.renderOrder = 4; G.add(pts);
   }
   if (CTX.glowGeo) { var sp = new T.Points(CTX.glowGeo, MAT.sigGlow); sp.matrixAutoUpdate = false; sp.renderOrder = 5; sp.frustumCulled = false; G.add(sp); CTX.glow = sp; }
-  if (CTX.trees.length) { var TG = treeGeos(); instMesh({ group: G }, TG.dec, TG.matTree, CTX.trees); }
+  ctTreeCells(G);
   CTX.nb = list.length;
   scene.add(G);
+  CTX.stream = { u: 1e9, v: 1e9, t: 0, q: '' };
 }
 // hide the district while it is far away
 function cityVisible(px, pz) {
   for (var i = 0; i < DISTS.length; i++) {
     var D = DISTS[i], G = D.ctx.group; if (!G) continue;
-    var dx = px - D.city.cx, dz = pz - D.city.cz, v = dx * dx + dz * dz < 2100 * 2100;
+    var dx = px - D.city.cx, dz = pz - D.city.cz, v = Math.sqrt(dx * dx + dz * dz) < cityRad(D.city) + 1660;
     if (G.visible !== v) G.visible = v;
   }
 }
+/* ---------- streaming: which cells are drawn ---------- */
+function cityStreamR() {
+  var q = typeof GFX !== 'undefined' ? GFX.q : 'medium';
+  return q === 'low' ? { n: 300, b: 780, t: 330 } : q === 'high' ? { n: 470, b: 980, t: 520 } : { n: 390, b: 900, t: 430 };
+}
+function cityRectD(rec, u, v) { var du = Math.max(rec.u0 - u, 0, u - rec.u1), dv = Math.max(rec.v0 - v, 0, v - rec.v1); return Math.sqrt(du * du + dv * dv); }
+function cityStream(D, px, pz, dt, force) {
+  var C = D.ctx, Ci = D.city, S = C.stream; if (!C.scells || !S) return;
+  var ex = px - Ci.ox, ez = pz - Ci.oz, u = ex * Ci.ux + ez * Ci.uz, v = ex * Ci.vx + ez * Ci.vz, R = cityStreamR(), qk = (typeof GFX !== 'undefined' ? GFX.q : '') + (C.nyRev || 0);
+  S.t -= dt;
+  if (!force && S.t > 0 && Math.abs(u - S.u) < 15 && Math.abs(v - S.v) < 15 && S.q === qk) return;
+  S.t = 0.4; S.u = u; S.v = v; S.q = qk;
+  var keys = Object.keys(C.scells), i, ch = false;
+  for (i = 0; i < keys.length; i++) {
+    var rec = C.scells[keys[i]], d = cityRectD(rec, u, v), r = rec.t === 'N' ? R.n : rec.t === 'T' ? R.t : R.b;
+    var want = d < r;
+    if (rec.on !== want || rec.nyW !== rec.ny) {
+      rec.on = want; rec.nyW = rec.ny;
+      for (var j = 0; j < rec.ms.length; j++) { var m = rec.ms[j], vis = want && !(rec.ny && m.userData.nyOrig); if (m.visible !== vis) { m.visible = vis; ch = true; } }
+      if (want) rec.gone = false;
+    }
+    if (!want && !rec.gone && d > r + 450) {                                   // long out of reach: give the GPU memory back
+      rec.gone = true; for (var k = 0; k < rec.ms.length; k++) { var g = rec.ms[k].geometry; if (g && !rec.ms[k].isInstancedMesh) g.dispose(); }
+    }
+  }
+  if (ch && typeof GFX !== 'undefined') GFX.scanT = Math.min(GFX.scanT, 0.05);
+}
+function cityStreamAll(dt) {
+  var cam = camera.position;
+  for (var i = 0; i < DISTS.length; i++) { var D = DISTS[i]; if (D.ctx.group && D.ctx.group.visible) cityStream(D, cam.x, cam.z, dt, false); }
+}
 
 /* ---------- plugged into the game system (core/engine.js) ---------- */
-ENGINE.system('world', 'World/city visible', 200, function () { cityVisible(camera.position.x, camera.position.z); });
-
+ENGINE.system('world', 'World/city visible', 200, function (F) { cityVisible(camera.position.x, camera.position.z); cityStreamAll(F.dt || 0.016); });
 /* @module actors/humans.js | Actors | character rig */
 /* =====================================================================
    H5. HUMANS: procedural rigged characters (the player + pedestrians + drivers)
@@ -20609,7 +20951,7 @@ function trafficRender(alpha) {
     if (set.barR) policePut(ent, set, n, x, y, z, yaw);
     }
     if (sc < 500) { _o3.rotation.set(0, yaw, 0); _o3.scale.set(wid * 1.35, 1, len * 1.15); _o3.position.y = y + 0.05; _o3.updateMatrix(); shadowIM.setMatrixAt(sc++, _o3.matrix); }
-    if (nf > 0.25 && gn < 1150) {                       // lamp glows: two heads and two tails
+    if (nf > 0.25 && gn < 1150 && !(ent && ent.parkI)) {          // lamp glows: two heads and two tails (not on the parked rows)
       var sy = Math.sin(yaw), cy = Math.cos(yaw), off = g.hw - 0.34, k2;
       for (k2 = -1; k2 <= 1; k2 += 2) {
         gl.pos[gn * 3] = x + cy * off * k2 + sy * g.hl; gl.pos[gn * 3 + 1] = y + g.hy; gl.pos[gn * 3 + 2] = z - sy * off * k2 + cy * g.hl;
@@ -20630,6 +20972,7 @@ function trafficRender(alpha) {
   var W = TRAF.wrecks;
   for (i = 0; i < W.length; i++) { var w = W[i]; put(w.ti, w.x, w.y, w.z, w.th, 0, w.roll, w.color, false, w.len, w.wid, w); }
   if (typeof pvpRenderCops === 'function') pvpRenderCops(put);       // the cruisers chasing a friend
+  if (typeof parkRender === 'function' && PARK.vis.length) parkRender(put);          // v84: the rows of parked cars along the city's kerbs
   // the player's own tail lights, so the mirror and the chase view show them
   if (nf > 0.25 && gn < 1190) {
     var c = car, s2 = Math.sin(c.th), c2 = Math.cos(c.th), bl = (input.brake > 0 && c.vx > 0.6) ? 1 : 0.55;
@@ -23681,6 +24024,7 @@ function pedWitnesses(range) {
 }
 function pedAlarm(range, except) {
   var i, near = [], P, rel;
+  if (typeof crwdScare === 'function' && CM.in) crwdScare(car.x, car.z, range);          // v84: the crowd scatters too
   for (i = 0; i < PED.act.length; i++) {
     P = PED.act[i]; if (P.st !== 'ok' || P === except || P.role === 'flee') continue;
     rel = P.city ? Math.hypot(P.x - car.x, P.z - car.z) : wrapDs(P.s, rd.s); if (Math.abs(rel) > range) continue; near.push([Math.abs(rel), P]);
@@ -30072,7 +30416,7 @@ function cityFootClamp(sp) {
 }
 
 /* ---------- entering and leaving the district ---------- */
-function cityZoneName() { return CITY.name + ' · ' + ROADS[rd.rid].name.replace(/ (Ave|St)$/, ''); }
+function cityZoneName() { var dn = typeof cityDistrictName === 'function' ? cityDistrictName(car.x, car.z) : ''; return (dn && dn !== 'Old Midtown' ? dn : CITY.name) + ' · ' + ROADS[rd.rid].name.replace(/ (Ave|St)$/, ''); }      // v84: the big grid names its districts
 function cityFrame(dt) {
   if (!started || !CITY.ready) return;
   var inC = !!rd.city;
@@ -30330,16 +30674,25 @@ function cvStep(v, dt, now) {
 
 /* ---------- the fleet ---------- */
 function cvPickType() { var ti, n = 0; do { ti = pickType(Math.random()); n++; } while (n < 40 && !((VT[ti].kind === 'car' || VT[ti].kind === 'van') && ti !== TI_POLICE)); return ti; }
-function cvWant() { return Math.min(70, Math.round((DENS[TRAF.dens] || 0) * 1.5 * CITY.len / 3070)); }
+function cvWant() {
+  if (CITY.big) { var cap = GFX.q === 'low' ? 32 : GFX.q === 'high' ? 56 : 44; return Math.min(cap, Math.round((DENS[TRAF.dens] || 0) * 2.1)); }      // v84: the big city keeps its cars around you
+  return Math.min(70, Math.round((DENS[TRAF.dens] || 0) * 1.5 * CITY.len / 3070));
+}
+var _cvs = [];
 function cvSpawn(initial) {
-  var tries, R, dir, cs, i, cars = TRAF.veh, ok, q, j, e0, e1, k;
+  var tries, R, dir, cs, i, cars = TRAF.veh, ok, q, j, e0, e1, k, near = CITY.big && cityInC(CITY, car.x, car.z, 300);
+  if (near) clSpotsAround(car.x, car.z, 340, _cvs);
   for (tries = 0; tries < 60; tries++) {
-    var roll = Math.random() * CITY.len; R = CITY.roads[0]; for (k = 0; k < CITY.roads.length; k++) { roll -= CITY.roads[k].len; if (roll <= 0) { R = CITY.roads[k]; break; } }
+    if (near) {                                                   // a stretch of street 120 to 330 m from you (or anywhere close when the district is first filled)
+      if (!_cvs.length) return null; var sp = _cvs[Math.floor(Math.random() * _cvs.length)], dd = Math.hypot(sp.x - car.x, sp.z - car.z);
+      if (dd > 330 || (!initial && dd < 120)) continue; R = sp.R;
+    } else { var roll = Math.random() * CITY.len; R = CITY.roads[0]; for (k = 0; k < CITY.roads.length; k++) { roll -= CITY.roads[k].len; if (roll <= 0) { R = CITY.roads[k]; break; } } }
     dir = R.oneway ? R.oneway : Math.random() < 0.5 ? -1 : 1;
     j = Math.floor(Math.random() * (R.junc.length - 1)); if (j < 0) continue;                 // a stretch between two nodes
-    e0 = R.junc[j]; e1 = R.junc[j + 1];
+    if (near) { for (j = 0; j < R.junc.length - 2 && R.junc[j + 1].s < sp.s; j++); }          // the stretch the chosen spot is on
+    e0 = R.junc[j]; e1 = R.junc[j + 1]; if (!e1) continue;
     var lo = e0.s + 26, hi = e1.s - 26; if (hi - lo < 4) continue;
-    cs = lo + Math.random() * (hi - lo);
+    cs = near ? clamp(sp.s + (Math.random() - 0.5) * 20, lo, hi) : lo + Math.random() * (hi - lo);
     ok = true;
     for (i = 0; i < cars.length && ok; i++) {
       q = cars[i]; if (!q.cty || q.dead) continue;
@@ -30363,7 +30716,7 @@ function cityTrafficInit() {
 }
 function cityTrafficStep(dt) {
   if (!CITY.ready || !TRAF.ready) return;
-  var px = car.x - CITY.cx, pz = car.z - CITY.cz; if (px * px + pz * pz > 1150 * 1150) return;          // nobody near the district: its cars stand still (and cost nothing) until someone comes back
+  var px = car.x - CITY.cx, pz = car.z - CITY.cz; if (Math.sqrt(px * px + pz * pz) > cityRad(CITY) + 710) return;          // nobody near the district: its cars stand still (and cost nothing) until someone comes back
   var now = TRAF.now, V = TRAF.veh, i, n = 0, want = cvWant();
   CSIG.t += dt; if (CSIG.t >= 0.1) { CSIG.t = 0; citySigUpdate(); }
   for (i = 0; i < V.length; i++) {
@@ -30371,8 +30724,9 @@ function cityTrafficStep(dt) {
     // a safety valve for a gridlock the rules did not foresee: a car that has not moved for over a minute is taken off the street, out of sight at once, in sight after two and a half minutes
     if (v.v < 0.3) v.stkT = (v.stkT || 0) + dt; else v.stkT = 0;
     if (v.stkT > 70 && !(v.hold > now) && !v.out) { var dx = v.wx - car.x, dz = v.wz - car.z; if (dx * dx + dz * dz > 80 * 80 || v.stkT > 150) { v.dead = true; CM.valve++; } }
+    if (CITY.big && !v.dead && !v.cp && !v.out && !(v.hold > now)) { var fx = v.wx - car.x, fz = v.wz - car.z; if (fx * fx + fz * fz > 430 * 430) { v.dead = true; n--; } }   // v84: far behind you: recycled
   }
-  if (n < want && now >= CM.nextSpawn) { CM.nextSpawn = now + 3; cvSpawn(false); }
+  if (n < want && now >= CM.nextSpawn) { var gap = want - n; CM.nextSpawn = now + (CITY.big ? (gap > want * 0.3 ? 0.25 : 1.2) : 3); cvSpawn(false); }
 }
 function cityWreck(v) {
   cvPose(v, 0, _cvw);
@@ -30413,10 +30767,18 @@ function clSpots() {
       out.push({ R: R, s: s, x: ra.x, z: ra.z, h: ra.h, nx: ra.nx, nz: ra.nz });
     }
   });
-  CL.spots = out; return out;
+  CL.spots = out; var H = {}; out.forEach(function (p) { var k = Math.floor(p.x / 100) * 10000 + Math.floor(p.z / 100); (H[k] = H[k] || []).push(p); }); CL.spotH = H;     // v84: hashed, the big grid has thousands
+  return out;
+}
+var _csn = [];
+function clSpotsAround(x, z, hi, out) {                          // every spot within about hi metres of (x, z)
+  clSpots(); out.length = 0; var H = CL.spotH; if (!H) return out;
+  var ci = Math.floor(x / 100), cj = Math.floor(z / 100), r = Math.ceil(hi / 100), i, j, l, k;
+  for (i = ci - r; i <= ci + r; i++) for (j = cj - r; j <= cj + r; j++) { l = H[i * 10000 + j]; if (l) for (k = 0; k < l.length; k++) out.push(l[k]); }
+  return out;
 }
 function clSpotNear(lo, hi, test) {                              // a random spot between lo and hi metres from you
-  var S = clSpots(), n = S.length, k;
+  var S = clSpotsAround(car.x, car.z, hi, _csn), n = S.length, k;
   if (!n) return null;
   for (k = 0; k < 40; k++) {
     var p = S[Math.floor(Math.random() * n)], d = Math.hypot(p.x - car.x, p.z - car.z);
@@ -30641,7 +31003,7 @@ JOBDEF.downtown = { name: 'Downtown run', blurb: 'Courier work inside ' + CITY.n
 JOB_ORDER.push('downtown');
 JOBUI.tier.downtown = 0;
 function cjSpot(lo, hi, from) {
-  var S = clSpots(), k, fx = from ? from.x : car.x, fz = from ? from.z : car.z;
+  var fx = from ? from.x : car.x, fz = from ? from.z : car.z, S = clSpotsAround(fx, fz, hi, []), k; if (!S.length) S = clSpots();
   for (k = 0; k < 60; k++) { var p = S[Math.floor(Math.random() * S.length)], d = Math.hypot(p.x - fx, p.z - fz); if (d >= lo && d <= hi) return p; }
   return S[Math.floor(Math.random() * S.length)];
 }
@@ -30687,6 +31049,280 @@ function cjMarks(out) {
 }
 MAPX.push(cjMarks);
 
+/* @module world/city_life.js | World | packed streets: parked cars along every kerb, crowds on the pavements (v84) */
+/* =====================================================================
+   The big city's street life, the way the GTA games fake a full city:
+   - PARKED CARS: every kerb has a row of them. They are drawn with the traffic's own instanced car models (no extra draw calls)
+     and only near you. A parked car becomes a real one (that can be pushed, entered, stolen) the moment you are about to touch it,
+     and goes back to being a picture once you have left it far behind.
+   - CROWDS: a few hundred cheap people on the pavements, drawn as instanced boxes (head, hair, torso, arms, legs: five draw calls
+     for all of them) and animated on the CPU. They walk, stop to look in windows, stand in groups, film on their phones, jump out of
+     the way of a car on the pavement and get knocked over (and up again) if you hit them. The full pedestrians (who can be robbed,
+     shot, fought) still walk among them.
+   ===================================================================== */
+var PARK = { D: -1, slots: null, H: null, vis: [], t: 0, conv: [], ent: { parkI: true, nodrv: true } };
+var PARK_P = { old: 0.62, down: 0.72, coral: 0.78, deco: 0.82, arts: 0.6, port: 0.32, grove: 0.55 };
+function parkSlots() {
+  var D = DISTS[DCUR]; if (!D || !CITY.ready || !TRAF.ready) return null;
+  if (PARK.D === DCUR && PARK.slots) return PARK.slots;
+  PARK.D = DCUR; PARK.vis.length = 0;
+  if (D.park) { PARK.slots = D.park.slots; PARK.H = D.park.H; return PARK.slots; }
+  var rng = mulberry(5150 + DCUR * 31), slots = [], H = {}, ra = {}, lw = {};
+  CITY.roads.forEach(function (r) {
+    if (r.isRing || r.len < 50) return;
+    [1, -1].forEach(function (sd) {
+      var s = 13 + rng() * 5;
+      while (s < r.len - 13) {
+        var ti = cvPickType(), t = VT[ti], half = t.len / 2, sc = s + half, nearJ = false, i;
+        for (i = 0; i < r.junc.length; i++) if (Math.abs(r.junc[i].s - sc) < 21) { nearJ = true; break; }
+        if (!nearJ && !((r === CITY.W || r === CITY.E) && sc < 80)) {
+          roadAt(r.base + sc, ra); cityL(ra.x, ra.z, lw);
+          var dz = typeof ctDist === 'function' ? ctDist(lw.u, lw.v) : 'old';
+          if (rng() < (CITY.big ? PARK_P[dz] : 0.45)) {
+            var d = sd * 4.42, o = { x: ra.x + ra.nx * d, z: ra.z + ra.nz * d, th: (sd < 0 ? ra.h : ra.h + Math.PI) + (rng() - 0.5) * 0.04, ti: ti, len: t.len, wid: t.wid,
+              color: PAINT[Math.floor(rng() * PAINT.length)], gone: false, w: null, r: r, s: sc, sd: sd };
+            slots.push(o); var k = Math.floor(o.x / 60) * 100000 + Math.floor(o.z / 60); (H[k] = H[k] || []).push(o);
+          }
+        }
+        s += t.len + 1.4 + rng() * 1.6;
+      }
+    });
+  });
+  D.park = { slots: slots, H: H }; PARK.slots = slots; PARK.H = H;
+  return slots;
+}
+function parkNear(x, z, r, fn) {
+  var H = PARK.H; if (!H) return; var ci = Math.floor(x / 60), cj = Math.floor(z / 60), n = Math.ceil(r / 60), i, j, l, k;
+  for (i = ci - n; i <= ci + n; i++) for (j = cj - n; j <= cj + n; j++) { l = H[i * 100000 + j]; if (l) for (k = 0; k < l.length; k++) fn(l[k]); }
+}
+function parkCaps() { return GFX.q === 'low' ? { r: 150, n: 140, near: 30, nn: 12 } : GFX.q === 'high' ? { r: 250, n: 300, near: 48, nn: 26 } : { r: 200, n: 220, near: 38, nn: 18 }; }
+// the far rows: one instanced stand-in car (body, glass, wheels: about 70 triangles), painted per instance, one draw call for all of them
+function parkLodMesh() {
+  if (PARK.lod) return PARK.lod;
+  var B = new GB(), P = [1, 1, 1], G = [0.16, 0.18, 0.2], W = [0.05, 0.05, 0.055], L = [1.6, 1.5, 1.3], RL = [1.4, 0.15, 0.12];
+  function bx(x0, x1, y0, y1, z0, z1, side, top) { B.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, 1, side, top || side); }
+  bx(-0.5, 0.5, 0.3, 0.8, -0.5, 0.5, P);                                      // body
+  B.quad([-0.47, 0.8, 0.38], [0.47, 0.8, 0.38], [0.44, 0.83, 0.5], [-0.44, 0.83, 0.5], P);
+  // cabin: glass sides, painted roof, sloped screens
+  var cb = [[-0.45, 0.8, -0.3], [0.45, 0.8, -0.3], [0.45, 0.8, 0.2], [-0.45, 0.8, 0.2]], ct = [[-0.4, 1.3, -0.2], [0.4, 1.3, -0.2], [0.4, 1.3, 0.05], [-0.4, 1.3, 0.05]], i;
+  for (i = 0; i < 4; i++) { var a = cb[i], b = cb[(i + 1) % 4], c = ct[(i + 1) % 4], d = ct[i]; B.quad(a, b, c, d, G); B.quad(d, c, b, a, G); }
+  B.quad(ct[0], ct[1], ct[2], ct[3], P); B.quad(ct[3], ct[2], ct[1], ct[0], P);
+  [[-0.5, -0.32], [0.5, -0.32], [-0.5, 0.32], [0.5, 0.32]].forEach(function (q) { bx(q[0] - 0.06, q[0] + 0.06, 0.02, 0.44, q[1] - 0.09, q[1] + 0.09, W); });
+  B.quad([-0.42, 0.62, 0.501], [-0.25, 0.62, 0.501], [-0.25, 0.72, 0.501], [-0.42, 0.72, 0.501], L); B.quad([0.25, 0.62, 0.501], [0.42, 0.62, 0.501], [0.42, 0.72, 0.501], [0.25, 0.72, 0.501], L);
+  B.quad([-0.25, 0.62, -0.501], [-0.42, 0.62, -0.501], [-0.42, 0.72, -0.501], [-0.25, 0.72, -0.501], RL); B.quad([0.42, 0.62, -0.501], [0.25, 0.62, -0.501], [0.25, 0.72, -0.501], [0.42, 0.72, -0.501], RL);
+  var g = B.build(), m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.28 }), 320);
+  m.count = 0; m.frustumCulled = false; var c0 = new T.Color(1, 1, 1); for (i = 0; i < 320; i++) m.setColorAt(i, c0); scene.add(m); PARK.lod = m;
+  return m;
+}
+var _pko = null, _pkc = null;
+function parkLodFill(list) {
+  var m = parkLodMesh(), n = 0, i, y = CITY.ys; if (!_pko) { _pko = new T.Object3D(); _pkc = new T.Color(); }
+  for (i = 0; i < list.length && n < 320; i++) {
+    var o = list[i], t = VT[o.ti], tall = t.kind === 'van' ? 1.3 : 1;
+    _pko.position.set(o.x, y, o.z); _pko.rotation.set(0, o.th, 0); _pko.scale.set(o.wid, tall, o.len); _pko.updateMatrix(); m.setMatrixAt(n, _pko.matrix);
+    _pkc.setHex(o.color); m.setColorAt(n, _pkc); n++;
+  }
+  m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+}
+// keep the kerb clear where a courier job stops
+function parkJobClear(o) {
+  if (typeof JOB === 'undefined' || !JOB.on || JOB.type !== 'downtown' || typeof cjPos !== 'function') return false;
+  var q = [JOB.cA, JOB.cB], i; for (i = 0; i < 2; i++) { if (!q[i]) continue; var w = cjPos(q[i]); if (Math.hypot(w.x - o.x, w.z - o.z) < 13) return true; }
+  return false;
+}
+// turn a parked picture into a real parked car (a 'park' wreck: physics, doors, stealing all come with it)
+function parkConvert(o) {
+  if (o.gone) return;
+  o.gone = true;
+  var w = { x: o.x, z: o.z, th: o.th, vx: 0, vz: 0, w: 0, ti: o.ti, len: o.len, wid: o.wid, mass: VT[o.ti].mass, color: o.color, age: -1e9, s: o.r.base + o.s, d: o.sd * 4.42, vs: 0, hint: -1, roll: 0, y: CITY.ys, park: true, cty: true, lot: false, pslot: o };
+  TRAF.wrecks.push(w); o.w = w; PARK.conv.push(o);
+}
+var _pkA = [0, 0], _pkB = [0, 0];
+function parkOverlap(ax, az, ath, ahl, ahw, o, m) {                  // two oriented rectangles (centre, heading, half sizes) within m of each other?
+  var fa = [Math.sin(ath), Math.cos(ath)], la = [fa[1], -fa[0]], fb = [Math.sin(o.th), Math.cos(o.th)], lb = [fb[1], -fb[0]], dx = o.x - ax, dz = o.z - az, ax2 = [fa, la, fb, lb], i;
+  var hb = [o.len / 2, o.wid / 2];
+  for (i = 0; i < 4; i++) {
+    var n = ax2[i], ra = Math.abs(n[0] * fa[0] + n[1] * fa[1]) * ahl + Math.abs(n[0] * la[0] + n[1] * la[1]) * ahw, rb = Math.abs(n[0] * fb[0] + n[1] * fb[1]) * hb[0] + Math.abs(n[0] * lb[0] + n[1] * lb[1]) * hb[1];
+    if (Math.abs(n[0] * dx + n[1] * dz) > ra + rb + m) return false;
+  }
+  return true;
+}
+function parkFrame(dt) {
+  var on = started && CM.in && !inMenu && OPT.traffic !== 'off';
+  if (!on) { PARK.vis.length = 0; if (PARK.lod && PARK.lod.count) PARK.lod.count = 0; return; }
+  if (!parkSlots()) return;
+  var C = parkCaps(), i;
+  // about to be touched: become real
+  if (PLY.mode === 'car') {
+    var sp = car.vx || 0, px = car.x + Math.sin(car.th) * sp * 0.14, pz = car.z + Math.cos(car.th) * sp * 0.14, hl = (HERO.hl || 2.3) + 0.2, hw = (HERO.hw || 0.95) + 0.2;
+    parkNear(car.x, car.z, 14, function (o) { if (!o.gone && (parkOverlap(px, pz, car.th, hl, hw, o, 0.45) || parkOverlap(car.x, car.z, car.th, hl, hw, o, 0.45))) parkConvert(o); });
+  } else if (PLY.mode === 'foot') parkNear(car.x, car.z, 6, function (o) { if (!o.gone && Math.hypot(o.x - car.x, o.z - car.z) < 4.2) parkConvert(o); });
+  PARK.t -= dt; if (PARK.t > 0) return; PARK.t = 0.2;
+  // the cars to draw: the nearest few
+  var V = PARK.vis, F = PARK.far || (PARK.far = []), cx = camera.position.x, cz = camera.position.z; V.length = 0; F.length = 0;
+  parkNear(car.x, car.z, C.r, function (o) { if (o.gone) return; var d = Math.hypot(o.x - cx, o.z - cz); if (d < C.r && !parkJobClear(o)) { o.dd = d; F.push(o); } });
+  F.sort(function (a, b) { return a.dd - b.dd; }); if (F.length > C.n) F.length = C.n;
+  while (F.length && F[0].dd < C.near && V.length < C.nn) V.push(F.shift());          // the close ones as the real models
+  parkLodFill(F);
+  // real ones left far behind go back to being pictures (and a taken one leaves its bay empty for good)
+  for (i = PARK.conv.length - 1; i >= 0; i--) {
+    var o = PARK.conv[i], w = o.w, wi = TRAF.wrecks.indexOf(w);
+    if (wi < 0) { if (Math.hypot(o.x - car.x, o.z - car.z) > 160) { PARK.conv.splice(i, 1); o.w = null; o.gone = false; } continue; }   // taken or cleared: the bay fills again once you are far away
+    var far = Math.hypot(w.x - car.x, w.z - car.z) > 160 && Math.hypot(o.x - car.x, o.z - car.z) > 160;
+    if (far && !w.mine && !w.skinCar) { TRAF.wrecks.splice(wi, 1); o.w = null; o.gone = false; PARK.conv.splice(i, 1); }
+  }
+}
+function parkRender(put) {
+  var V = PARK.vis, y = CITY.ys, e = PARK.ent;
+  for (var i = 0; i < V.length; i++) { var o = V[i]; if (!o.gone) put(o.ti, o.x, y, o.z, o.th, 0, 0, o.color, false, o.len, o.wid, e); }
+}
+function parkReset() { PARK.conv.forEach(function (o) { var wi = TRAF.wrecks.indexOf(o.w); if (wi >= 0) TRAF.wrecks.splice(wi, 1); o.w = null; o.gone = false; }); PARK.conv.length = 0; PARK.vis.length = 0; }
+
+/* ---------- the crowds ---------- */
+var CRWD = { on: false, A: [], max: 0, im: null, t: 0, hitT: 0, fleeX: 0, fleeZ: 0, fleeT: 0 };
+var CRWD_D = { old: 0.9, down: 1.0, coral: 0.85, deco: 1.05, arts: 0.6, port: 0.22, grove: 0.32 };
+var CRWD_SHIRT = [0xe94f64, 0x2fb5c8, 0xf2c14e, 0xffffff, 0x1d2230, 0x7a5cc7, 0x3fae6a, 0xf28a3b, 0xd8d0c0, 0x2c4f86, 0xc13a2c, 0xf5a3c7, 0x9fd9ef, 0x111111];
+var CRWD_PANTS = [0x2b3c5c, 0x3a3f4a, 0x1f2430, 0xb5a98a, 0xe8e4da, 0x4a5a72, 0x222222, 0x6b5a45];
+var CRWD_SKIN = [0xf1c8a6, 0xe0ac86, 0xc68a62, 0xa36a45, 0x7d4a2e, 0x5a3420, 0xf6d6bc];
+var CRWD_HAIR = [0x1a1410, 0x2e2018, 0x4a3426, 0x8a6a3c, 0xd8c08a, 0x9a9a9a, 0x111111, 0x6a2a1a];
+function crwdMax() { return GFX.q === 'low' ? 80 : GFX.q === 'high' ? 220 : 140; }
+function crwdMeshes() {
+  if (CRWD.im) return CRWD.im;
+  var N = 240, mat = new T.MeshStandardMaterial({ roughness: 0.82, metalness: 0 });
+  function mk(geo, n) { var m = new T.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; var c = new T.Color(1, 1, 1); for (var i = 0; i < n; i++) m.setColorAt(i, c); scene.add(m); return m; }
+  function box(w, h, d, oy) { var g = new T.BoxGeometry(w, h, d); g.translate(0, oy, 0); return g; }
+  CRWD.im = { torso: mk(box(0.4, 0.62, 0.24, 0), N), head: mk(box(0.21, 0.25, 0.23, 0), N), hair: mk(box(0.23, 0.09, 0.25, 0), N),
+    legs: mk(box(0.15, 0.9, 0.17, -0.45), N * 2), arms: mk(box(0.105, 0.62, 0.115, -0.31), N * 2), N: N };
+  return CRWD.im;
+}
+var _cra = {}, _crl = {};
+function crwdSpawn(lo, hi) {
+  var sp = clSpotNear(lo, hi); if (!sp) return false;
+  cityL(sp.x, sp.z, _crl); var dz = typeof ctDist === 'function' ? ctDist(_crl.u, _crl.v) : 'old', nf = env.night || 0;
+  var dens = (CITY.big ? CRWD_D[dz] : 0.7) * (nf > 0.5 ? (dz === 'deco' || dz === 'down' ? 1.0 : 0.45) : 1);
+  if (Math.random() > dens) return true;                                        // a quiet spot: try again later
+  var r = Math.random(), sd = Math.random() < 0.5 ? 1 : -1, s = sp.s + (Math.random() - 0.5) * 8, R = sp.R, n = 1, kind = 'walk', i;
+  if (r < 0.2) { kind = 'group'; n = 2 + (Math.random() < 0.4 ? 1 : 0); } else if (r < 0.3) kind = 'phone'; else if (r < 0.42) { kind = 'pair'; n = 2; }
+  var dBase = CP.pw + 1.1 + Math.random() * 2.6, dir = Math.random() < 0.5 ? 1 : -1, v = 1.05 + Math.random() * 0.5;
+  for (i = 0; i < n && CRWD.A.length < CRWD.max; i++) {
+    var a = { R: R, s: s, d: sd * dBase, dir: dir, v: v, ph: Math.random() * 6.28, st: kind === 'walk' || kind === 'pair' ? 'walk' : 'idle', t: 0, k: 0.92 + Math.random() * 0.16,
+      kind: kind, ix: 0, iz: 0, x: sp.x, z: sp.z, yaw: 0, look: 0, arm: kind === 'phone' ? 1 : 0, idleT: kind === 'walk' || kind === 'pair' ? 8 + Math.random() * 25 : 18 + Math.random() * 50,
+      shirt: CRWD_SHIRT[Math.floor(Math.random() * CRWD_SHIRT.length)], pants: CRWD_PANTS[Math.floor(Math.random() * CRWD_PANTS.length)], skin: CRWD_SKIN[Math.floor(Math.random() * CRWD_SKIN.length)],
+      hair: CRWD_HAIR[Math.floor(Math.random() * CRWD_HAIR.length)], sleeve: Math.random() < 0.65, py: 0, pv: 0, pb: 0, fx: 0, fz: 0 };
+    if (kind === 'pair') { a.d = sd * (dBase + i * 0.75); a.s += i * 0.2; }
+    if (kind === 'group') { var an = i / n * 6.28 + Math.random() * 0.4; a.s += Math.cos(an) * 0.7; a.d = sd * (dBase + 0.4 + Math.sin(an) * 0.7); a.face = an + Math.PI; }
+    CRWD.A.push(a);
+  }
+  return true;
+}
+function crwdPlace(a) {
+  roadAt(a.R.base + a.s, _cra); a.x = _cra.x + _cra.nx * a.d; a.z = _cra.z + _cra.nz * a.d; a.h = _cra.h; a.nx = _cra.nx; a.nz = _cra.nz;
+}
+function crwdKnock(a, vx, vz) {
+  a.st = 'down'; a.t = 0; a.fx = vx * 0.55; a.fz = vz * 0.55; a.pv = 3.2; a.py = 0.01; a.pb = 0;
+  if (CRWD.hitT <= 0) { CRWD.hitT = 1.2; thump(0.6); shakeAmt = Math.max(shakeAmt, 0.18); toast('Pedestrian hit', 'bad'); if (typeof crimeAdd === 'function') crimeAdd('pedhit'); }
+  CRWD.fleeX = a.x; CRWD.fleeZ = a.z; CRWD.fleeT = 6;
+}
+function crwdFrame(dt) {
+  var on = started && CM.in && !inMenu && OPT.peds === 'on' && CITY.ready;
+  var M = crwdMeshes(), A = CRWD.A, i;
+  if (!on) { if (A.length) A.length = 0; M.torso.count = M.head.count = M.hair.count = M.legs.count = M.arms.count = 0; CRWD.on = false; return; }
+  if (!CRWD.on) { CRWD.on = true; CRWD.t = 0; CRWD.first = true; }
+  CRWD.max = Math.min(crwdMax(), M.N); CRWD.hitT -= dt; CRWD.fleeT -= dt;
+  // keep the numbers up: fill quickly at first, then a few at a time out at the edge of what you can see
+  CRWD.t -= dt;
+  if (CRWD.t <= 0) {
+    CRWD.t = 0.3;
+    for (i = A.length - 1; i >= 0; i--) { var q = A[i]; if (Math.hypot(q.x - car.x, q.z - car.z) > 200 && q.st !== 'down') A.splice(i, 1); }
+    var k = 0, want = CRWD.max, lim = CRWD.first ? 80 : 6;
+    while (A.length < want && k++ < lim) crwdSpawn(CRWD.first ? 8 : 70, 175);
+    CRWD.first = false;
+  }
+  var inCar = PLY.mode === 'car', sp = inCar ? Math.abs(car.vx || 0) : 0, fx = Math.sin(car.th), fz = Math.cos(car.th), lx = fz, lz = -fx, hl = (HERO.hl || 2.3) + 0.35, hw = (HERO.hw || 0.95) + 0.3;
+  for (i = 0; i < A.length; i++) {
+    var a = A[i], R = a.R, dx = a.x - car.x, dz = a.z - car.z, dd = dx * dx + dz * dz;
+    if (a.st === 'down') {                                                      // knocked over: fly a little, lie there, get up
+      a.t += dt; a.x += a.fx * dt; a.z += a.fz * dt; a.fx *= Math.exp(-dt * 3); a.fz *= Math.exp(-dt * 3);
+      a.pv -= 9.8 * dt; a.py = Math.max(0, a.py + a.pv * dt); a.pb = Math.min(1.45, a.pb + dt * 6);
+      if (a.t > 3.5) { a.pb = Math.max(0, a.pb - dt * 2.5); if (a.pb <= 0) { a.st = 'flee'; a.t = 0; a.idleT = 5; } }
+      continue;
+    }
+    // a car on the pavement: get out of the way (or be hit)
+    if (inCar && sp > 2 && dd < 140) {
+      var al = dx * fx + dz * fz, la = dx * lx + dz * lz;
+      if (Math.abs(la) < hw && al > -hl && al < hl) { if (sp > 3.5) { crwdKnock(a, fx * sp, fz * sp); continue; } }
+      else if (al > -2 && al < hl + sp * 0.9 && Math.abs(la) < hw + 1.8) { a.st = 'flee'; a.t = 0; a.idleT = 4; a.jx = la > 0 ? lx : -lx; a.jz = la > 0 ? lz : -lz; a.jt = 0.6; }
+    }
+    if (CRWD.fleeT > 0 && a.st !== 'flee' && Math.hypot(a.x - CRWD.fleeX, a.z - CRWD.fleeZ) < 30) { a.st = 'flee'; a.t = 0; a.idleT = 6; a.dir = ((a.x - CRWD.fleeX) * Math.sin(a.h || 0) + (a.z - CRWD.fleeZ) * Math.cos(a.h || 0)) > 0 ? 1 : -1; }
+    if (!inCar && dd < 0.8) { a.d += (a.d > 0 ? 1 : -1) * dt * 1.5; }        // step round you
+    var vT = 0;
+    if (a.st === 'walk') { vT = a.v; a.idleT -= dt; if (a.idleT <= 0) { a.st = 'idle'; a.kind = Math.random() < 0.5 ? 'look' : 'phone'; a.arm = a.kind === 'phone' ? 1 : 0; a.idleT = 3 + Math.random() * 7; } }
+    else if (a.st === 'idle') { a.idleT -= dt; if (a.idleT <= 0) { a.st = 'walk'; a.arm = 0; a.idleT = 10 + Math.random() * 25; if (Math.random() < 0.3) a.dir = -a.dir; } }
+    else if (a.st === 'flee') { vT = 3.6; a.idleT -= dt; a.arm = 0; if (a.idleT <= 0) { a.st = 'walk'; a.idleT = 8 + Math.random() * 15; } }
+    a.vc = (a.vc || 0) + (vT - (a.vc || 0)) * Math.min(1, dt * 3);
+    a.s += a.dir * a.vc * dt;
+    if (a.s < 3 || a.s > R.len - 3) { a.dir = -a.dir; a.s = clamp(a.s, 3, R.len - 3); }
+    var dlim = CP.pw + 0.7, dmax = CP.hw + 0.7; if (Math.abs(a.d) < dlim) a.d = (a.d < 0 ? -1 : 1) * dlim; if (Math.abs(a.d) > dmax) a.d = (a.d < 0 ? -1 : 1) * dmax;
+    crwdPlace(a);
+    if (a.jt > 0) { a.jt -= dt; a.ix += a.jx * dt * 5; a.iz += a.jz * dt * 5; }
+    a.ix *= Math.exp(-dt * 0.5); a.iz *= Math.exp(-dt * 0.5); a.x += a.ix; a.z += a.iz;
+    var want = a.st === 'idle' ? (a.kind === 'group' && a.face !== undefined ? a.h + a.face : a.kind === 'look' ? Math.atan2(a.d > 0 ? a.nx : -a.nx, a.d > 0 ? a.nz : -a.nz) : a.yaw) : a.h + (a.dir > 0 ? 0 : Math.PI);
+    var dy = Math.atan2(Math.sin(want - a.yaw), Math.cos(want - a.yaw)); a.yaw += dy * Math.min(1, dt * 6);
+    a.ph += dt * (a.vc * 4.6 + (a.st === 'idle' ? 0.6 : 0));
+  }
+  crwdDraw(M);
+}
+var _crm = new Float32Array(16);
+function crwdPut(im, n, x, y, z, yaw, pb, pp, k, ox, oy, oz) {
+  // M = T(p + Ry(yaw) Rx(pb) (o*k)) * Ry(yaw) * Rx(pb + pp) * k
+  var cy = Math.cos(yaw), sy = Math.sin(yaw), cb = Math.cos(pb), sb = Math.sin(pb), t = pb + pp, ct = Math.cos(t), st = Math.sin(t);
+  var o1x = ox * k, o1y = (oy * cb - oz * sb) * k, o1z = (oy * sb + oz * cb) * k;
+  var px = x + o1x * cy + o1z * sy, py = y + o1y, pz = z - o1x * sy + o1z * cy, e = im.instanceMatrix.array, j = n * 16;
+  e[j] = cy * k; e[j + 1] = 0; e[j + 2] = -sy * k; e[j + 3] = 0;
+  e[j + 4] = sy * st * k; e[j + 5] = ct * k; e[j + 6] = cy * st * k; e[j + 7] = 0;
+  e[j + 8] = sy * ct * k; e[j + 9] = -st * k; e[j + 10] = cy * ct * k; e[j + 11] = 0;
+  e[j + 12] = px; e[j + 13] = py; e[j + 14] = pz; e[j + 15] = 1;
+}
+var _crc = new T.Color();
+function crwdDraw(M) {
+  var A = CRWD.A, n = 0, i, yb = CITY.ys + CP.curb, cx = camera.position.x, cz = camera.position.z, R2 = 190 * 190;
+  for (i = 0; i < A.length; i++) {
+    var a = A[i], ddx = a.x - cx, ddz = a.z - cz; if (ddx * ddx + ddz * ddz > R2) continue;
+    var k = a.k, y = yb + (a.py || 0), yaw = a.yaw, pb = -(a.pb || 0), run = a.st === 'flee', sw = Math.sin(a.ph), amp = Math.min(1, (a.vc || 0) / 1.2) * (run ? 0.85 : 0.5);
+    var bob = Math.abs(Math.cos(a.ph)) * 0.035 * Math.min(1, (a.vc || 0)), lean = run ? 0.18 : 0;
+    y += bob;
+    crwdPut(M.torso, n, a.x, y, a.z, yaw, pb, lean, k, 0, 1.22, 0);
+    crwdPut(M.head, n, a.x, y, a.z, yaw, pb, lean, k, 0, 1.665, lean * 0.3);
+    crwdPut(M.hair, n, a.x, y, a.z, yaw, pb, lean, k, 0, 1.8, lean * 0.3);
+    crwdPut(M.legs, n * 2, a.x, y, a.z, yaw, pb, sw * amp, k, -0.1, 0.92, 0);
+    crwdPut(M.legs, n * 2 + 1, a.x, y, a.z, yaw, pb, -sw * amp, k, 0.1, 0.92, 0);
+    var armL = -sw * amp * 0.85, armR = sw * amp * 0.85;
+    if (a.arm) armR = -1.25 + Math.sin(a.ph * 0.5) * 0.05;                  // a phone held up
+    if (a.st === 'idle' && a.kind === 'group') armL = -0.2 + Math.sin(a.ph * 1.3) * 0.25;
+    crwdPut(M.arms, n * 2, a.x, y, a.z, yaw, pb, armL, k, -0.255, 1.5, 0);
+    crwdPut(M.arms, n * 2 + 1, a.x, y, a.z, yaw, pb, armR, k, 0.255, 1.5, 0);
+    if (a.cn !== n) {                                                         // colours only when the slot changes hands
+      a.cn = n;
+      _crc.setHex(a.shirt); M.torso.setColorAt(n, _crc); if (!a.sleeve) { M.arms.setColorAt(n * 2, _crc); M.arms.setColorAt(n * 2 + 1, _crc); }
+      _crc.setHex(a.skin); M.head.setColorAt(n, _crc); if (a.sleeve) { M.arms.setColorAt(n * 2, _crc); M.arms.setColorAt(n * 2 + 1, _crc); }
+      _crc.setHex(a.hair); M.hair.setColorAt(n, _crc);
+      _crc.setHex(a.pants); M.legs.setColorAt(n * 2, _crc); M.legs.setColorAt(n * 2 + 1, _crc);
+      CRWD.colDirty = true;
+    }
+    n++;
+  }
+  for (i = n; i < A.length; i++) A[i].cn = -1;
+  M.torso.count = M.head.count = M.hair.count = n; M.legs.count = M.arms.count = n * 2;
+  M.torso.instanceMatrix.needsUpdate = M.head.instanceMatrix.needsUpdate = M.hair.instanceMatrix.needsUpdate = M.legs.instanceMatrix.needsUpdate = M.arms.instanceMatrix.needsUpdate = true;
+  if (CRWD.colDirty) { CRWD.colDirty = false; [M.torso, M.head, M.hair, M.legs, M.arms].forEach(function (m) { if (m.instanceColor) m.instanceColor.needsUpdate = true; }); }
+}
+// gunfire and fights scatter the crowd
+function crwdScare(x, z, r) { CRWD.fleeX = x; CRWD.fleeZ = z; CRWD.fleeT = 6; }
+
+/* ---------- plugged into the game system (core/engine.js) ---------- */
+ENGINE.system('actors', 'World/parked cars', 1250, function (F) { try { parkFrame(F.dt); } catch (e) { if (!PARK.err) { PARK.err = 1; console.warn('park', e); } } });
+ENGINE.system('actors', 'World/crowds', 1260, function (F) { try { crwdFrame(F.dt); } catch (e) { if (!CRWD.err) { CRWD.err = 1; console.warn('crowd', e); } } });
+window.__city = { PARK: PARK, CRWD: CRWD, parkSlots: parkSlots, parkConvert: parkConvert, crwdSpawn: crwdSpawn, CTX: function () { return CTX; }, CITY: function () { return CITY; }, DISTS: DISTS, cityStream: cityStream };
 /* @module gameplay/police_patrol.js | Gameplay | playing as police */
 /* =====================================================================
    H6z. POLICE PATROL: the same road, the other side of the law.
@@ -31444,7 +32080,7 @@ function claims(g, L) {
   var xr = g.kind === 'ramp' ? 0 : ROAD.xr[Math.min(ROAD.n - 1, Math.max(0, Math.round(L.s / ROAD.ds)))];
   return L.d > -(g.wallR0 + xr + 1.0) && L.d < (jumpOpp(g) ? WALL_R + 0.6 : g.wallL0 + 0.6) && L.dist < 40;
 }
-function nearInterchange(x, z) { if (CITY.on && Math.abs(x - CITY.cx) < 950 && Math.abs(z - CITY.cz) < 950) return true; for (var k = 0; k < NET.cross.length; k++) { var c = NET.cross[k]; if (Math.abs(x - c.x) < 1500 && Math.abs(z - c.z) < 1500) return true; } for (k = 0; k < NET.xs.length; k++) { c = NET.xs[k]; if (Math.abs(x - c.x) < 1500 && Math.abs(z - c.z) < 1500) return true; } return false; }
+function nearInterchange(x, z) { if (CITY.on && Math.abs(x - CITY.cx) < cityRad(CITY) + 510 && Math.abs(z - CITY.cz) < cityRad(CITY) + 510) return true; for (var k = 0; k < NET.cross.length; k++) { var c = NET.cross[k]; if (Math.abs(x - c.x) < 1500 && Math.abs(z - c.z) < 1500) return true; } for (k = 0; k < NET.xs.length; k++) { c = NET.xs[k]; if (Math.abs(x - c.x) < 1500 && Math.abs(z - c.z) < 1500) return true; } return false; }
 function locateCar() {
   var c = car, r = ROADS[rd.rid], L = _loc;
   locateRoad(r, c.x, c.z, rd.hint, L);
